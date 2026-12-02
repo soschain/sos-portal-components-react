@@ -24,18 +24,20 @@ const labels = {
   },
 } as const
 
-type Sample = Readonly<{ heartRate: number; source: string; receivedAt: string }>
+export type BrowserHeartRateSample = Readonly<{ heartRate: number; source: string; receivedAt: string }>
 type Connection = 'idle' | 'connecting' | 'connected' | 'disconnected' | 'failed' | 'unsupported' | 'simulating'
 const rehearsalHeartRates = [76, 78, 80, 79, 77]
 
 /** Browser-local device capture for a participant in a consented walkthrough. */
-export function BrowserHeartRatePanel({ locale, allowSimulation = false }: {
+export function BrowserHeartRatePanel({ locale, allowSimulation = false, onBluetoothReading, showReading = true }: {
   locale?: string
   allowSimulation?: boolean
+  onBluetoothReading?: (sample?: BrowserHeartRateSample) => void
+  showReading?: boolean
 }) {
   const language = locale?.startsWith('es') ? 'es' : 'en'
   const t = labels[language]
-  const [sample, setSample] = useState<Sample>()
+  const [sample, setSample] = useState<BrowserHeartRateSample>()
   const [connection, setConnection] = useState<Connection>('idle')
   const sensor = useRef<AbortController | null>(null)
 
@@ -43,9 +45,12 @@ export function BrowserHeartRatePanel({ locale, allowSimulation = false }: {
 
   useEffect(() => {
     if (!sample || connection !== 'connected') return
-    const timeout = setTimeout(() => setSample(undefined), 5_000)
+    const timeout = setTimeout(() => {
+      setSample(undefined)
+      onBluetoothReading?.()
+    }, 5_000)
     return () => clearTimeout(timeout)
-  }, [sample, connection])
+  }, [sample, connection, onBluetoothReading])
 
   useEffect(() => {
     if (connection !== 'simulating') return
@@ -64,6 +69,7 @@ export function BrowserHeartRatePanel({ locale, allowSimulation = false }: {
   function stop(next: Connection) {
     sensor.current?.abort()
     setSample(undefined)
+    onBluetoothReading?.()
     setConnection(next)
   }
 
@@ -80,7 +86,10 @@ export function BrowserHeartRatePanel({ locale, allowSimulation = false }: {
       await connectBrowserHeartRate({
         bluetooth,
         signal: controller.signal,
-        onReading: setSample,
+        onReading: reading => {
+          setSample(reading)
+          onBluetoothReading?.(reading)
+        },
         onDisconnect: () => stop('disconnected'),
       })
       if (!controller.signal.aborted) setConnection('connected')
@@ -104,7 +113,7 @@ export function BrowserHeartRatePanel({ locale, allowSimulation = false }: {
         : <button type="button" onClick={() => stop('simulating')}>{t.simulation}</button>)}
     </div>
     {!sample && status && <p role="status">{status}</p>}
-    {sample && <dl className="form">
+    {sample && showReading && <dl className="form">
       <div><dt>{t.pulse}</dt><dd><strong>{sample.heartRate} bpm</strong> · {sample.source}</dd></div>
       <div><dt>{t.received}</dt><dd><time dateTime={sample.receivedAt}>{new Date(sample.receivedAt).toLocaleTimeString(language)}</time></dd></div>
     </dl>}
