@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.9 - 2026-12-02
+
 - Expose nearby Bluetooth samples and signal loss to the owning portal view.
   Keep optional practice samples within the shared capture panel.
 
