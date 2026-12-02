@@ -136,7 +136,10 @@ export function VitalSignDailyPanel(input: Readonly<{
         </label>}
         {times.map((time, index) => <fieldset className="daily-vital-sign-reading" key={index}>
           <legend>{t.vitalSignReading} {index + 1}</legend>
-          <label>{`${t.vitalSignReading} ${index + 1} ${t.vitalSignTime}`}<input type="time" step="60" value={time} onChange={event => setTimes(current => current.map((value, position) => position === index ? event.currentTarget.value : value))} required /></label>
+          <label>{`${t.vitalSignReading} ${index + 1} ${t.vitalSignTime}`}<input type="time" step="60" value={time} onChange={event => {
+              const nextTime = event.currentTarget.value
+              setTimes(current => current.map((value, position) => position === index ? nextTime : value))
+            }} required /></label>
           {kind === 'blood-pressure' ? <>
             <label>{`${t.vitalSignReading} ${index + 1} ${t.vitalSignSystolic} (mmHg)`}<input name={`systolic-${index}`} type="number" min="1" step="0.1" required /></label>
             <label>{`${t.vitalSignReading} ${index + 1} ${t.vitalSignDiastolic} (mmHg)`}<input name={`diastolic-${index}`} type="number" min="1" step="0.1" required /></label>
