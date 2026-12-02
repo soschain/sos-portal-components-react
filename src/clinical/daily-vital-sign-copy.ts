@@ -32,7 +32,7 @@ const en = {
   "draft": "Daily draft",
   "average": "Session average",
   "confirmQuestion": "Are you sure you want to finalize the day’s measurements?",
-  "confirmHelp": "Only the session averages go to the final health summary. The source readings stay with the document.",
+  "confirmHelp": "The session averages will be final. The source readings stay with the document.",
   "cancel": "Cancel",
   "finalize": "Finalize measurements"
 }
@@ -71,7 +71,7 @@ const es = {
   "draft": "Borrador diario",
   "average": "Promedio de la sesión",
   "confirmQuestion": "¿Está seguro de que desea finalizar las mediciones del día?",
-  "confirmHelp": "Solo los promedios se incorporan al resumen final de salud. Las tomas originales quedan en el documento.",
+  "confirmHelp": "Los promedios de las sesiones quedarán como finales. Las tomas originales se conservan en el documento.",
   "cancel": "Cancelar",
   "finalize": "Finalizar mediciones"
 }
