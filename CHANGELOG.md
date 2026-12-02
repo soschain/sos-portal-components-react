@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Expose nearby Bluetooth samples and signal loss to the owning portal view.
+  Keep optional practice samples within the shared capture panel.
+
+- Add a browser-local Bluetooth heart-rate viewer with an optional labelled simulated device.
+
+- Share the daily vital-sign panel across portals, with typed readings, session averages and explicit day confirmation.
+
 ## 0.5.8 - 2026-11-26
 
 - Allow the host to show a localized search failure in the clinical code picker,
