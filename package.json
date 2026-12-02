@@ -7,6 +7,10 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
+    "./browser-heart-rate": {
+      "types": "./dist/devices/BrowserHeartRatePanel.d.ts",
+      "default": "./dist/devices/BrowserHeartRatePanel.js"
+    },
     "./public-registry-discovery": {
       "types": "./dist/PublicRegistryDiscovery.d.ts",
       "default": "./dist/PublicRegistryDiscovery.js"

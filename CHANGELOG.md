@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add a browser-local Bluetooth heart-rate viewer with an optional labelled simulated device.
+
+
 ## 0.5.8 - 2026-11-26
 
 - Allow the host to show a localized search failure in the clinical code picker,
