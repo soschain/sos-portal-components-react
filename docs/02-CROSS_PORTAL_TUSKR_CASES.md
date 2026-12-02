@@ -342,6 +342,30 @@ presented as a production health/data credential. Detached or post-quantum QR
 support is tested only against its versioned transport contract, not inferred
 from rendering a QR image.
 
+### Clinical certification and statistical opposition
+
+Use this variant of the clinical journey above. Record the exact portal
+flavour and whether it uses a Gateway or the hosted Demo document path.
+
+1. In Personal, open the subject's protected card. For the opposed variant,
+   prepare and verify a current statistical opposition for that same subject
+   in the authoritative test provider. Run a separate variant with no
+   applicable opposition. Record how each rule was set and read back.
+2. In Professional, open the same card as the authorized clinician, attest an
+   eligible coded record and select the option to contribute a statistic.
+3. Read back the saved document from its protected index in both variants.
+   Check the statistical result separately in Professional. The opposed
+   variant must show that the contribution was withheld. Verify that the
+   statistical store received no event for that submission. The permitted
+   variant must confirm a real write of the isolated coded event.
+4. Check that the accepted event carries neither a clinical document
+   identifier nor its fingerprint or subject identifier. Repeat with a
+   study-only withdrawal to verify that its scope remains the exact study.
+
+Record focused Gateway and BFF tests separately from browser acceptance.
+The hosted Demo document path, real browser journey and deployed validation
+for this variant remain pending.
+
 ## 11. Appointments, services, blood donation and Encounter continuity
 
 IDs: `SOS-PORTAL-011`, `014`, `023`, `028`.
