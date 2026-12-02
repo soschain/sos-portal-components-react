@@ -146,3 +146,68 @@
 .uhcp-clinical-details div { align-items: baseline; display: flex; gap: .75rem; justify-content: space-between; }
 .uhcp-clinical-details dt { color: var(--uhcp-muted); font-size: .78rem; }
 .uhcp-clinical-details dd { font-size: .9rem; font-weight: 800; margin: 0; }
+
+
+.vital-sign-daily-panel {
+  display: grid;
+  gap: .85rem;
+  min-width: 0;
+}
+.vital-sign-daily-panel form,
+.vital-sign-daily-panel form > fieldset,
+.vital-sign-daily-panel label {
+  display: grid;
+  gap: .6rem;
+  min-width: 0;
+}
+.vital-sign-daily-panel fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.vital-sign-daily-panel fieldset.daily-vital-sign-reading {
+  border: 1px solid var(--uhcp-border);
+  border-radius: .75rem;
+  display: grid;
+  gap: .65rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  padding: .8rem;
+}
+.daily-vital-sign-reading legend {
+  font-weight: 700;
+  padding: 0 .25rem;
+}
+.vital-sign-daily-panel input,
+.vital-sign-daily-panel select {
+  background: var(--uhcp-panel);
+  border: 1px solid var(--uhcp-border);
+  border-radius: .6rem;
+  color: var(--uhcp-text);
+  font: inherit;
+  min-width: 0;
+  padding: .5rem;
+  width: 100%;
+}
+.vital-sign-daily-panel button {
+  background: var(--uhcp-panel);
+  border: 1px solid var(--uhcp-border);
+  border-radius: .65rem;
+  color: var(--uhcp-text);
+  font: inherit;
+  justify-self: start;
+  padding: .5rem .75rem;
+}
+.vital-sign-daily-panel button:disabled {
+  opacity: .5;
+}
+.vital-sign-daily-panel .tabs,
+.vital-sign-daily-panel fieldset[aria-labelledby] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .65rem;
+  padding: .35rem 0;
+}
+.vital-sign-daily-panel fieldset[aria-labelledby] p {
+  flex-basis: 100%;
+  margin: 0;
+}

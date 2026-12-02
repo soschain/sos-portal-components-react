@@ -7,6 +7,7 @@
 
 - Add a browser-local Bluetooth heart-rate viewer with an optional labelled simulated device.
 
+- Share the daily vital-sign panel across portals, with typed readings, session averages and explicit day confirmation.
 
 ## 0.5.8 - 2026-11-26
 

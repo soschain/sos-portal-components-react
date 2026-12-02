@@ -11,3 +11,5 @@ export * from './ClinicalActionButton.js'
 export * from './ClinicalBundleDraftEditor.js'
 export * from './ImmunizationArtifactEditorV2.js'
 export * from './SchemaClinicalArtifactEditorV2.js'
+
+export { VitalSignDailyPanel, type VitalSignDailySessionInput } from './VitalSignDailyPanel.js'
