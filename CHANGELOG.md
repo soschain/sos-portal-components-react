@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Share the daily vital-sign panel across portals, with typed readings, session averages and explicit day confirmation.
+
 ## 0.5.8 - 2026-11-26
 
 - Allow the host to show a localized search failure in the clinical code picker,
