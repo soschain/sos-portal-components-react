@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.10 - 2026-12-03
+
 - Explain when an assigned responder can view a shared Bluetooth reading.
   Keep simulated readings available in the browser-local practice flow.
 ## 0.5.9 - 2026-12-02
