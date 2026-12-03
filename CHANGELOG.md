@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Explain when an assigned responder can view a shared Bluetooth reading.
+  Keep simulated readings available in the browser-local practice flow.
 ## 0.5.9 - 2026-12-02
 
 - Expose nearby Bluetooth samples and signal loss to the owning portal view.
