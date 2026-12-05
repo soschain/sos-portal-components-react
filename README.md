@@ -106,3 +106,12 @@ clearable; denied location preserves manual search. The Antifraud controlled
 renderer distinguishes public registry evidence from membership or published
 services. Access mode never turns a real registry entry into a synthetic
 clinic or a bookable service.
+
+## Accessibility
+
+Screens and collapsible sections use a required localized title, with an
+optional localized subtitle and description. The host supplies copy for the
+active locale. The [shared accessibility contract](https://github.com/antifraudservices/antifraud-common-components-react/blob/30b8843e3c652f68b2709a0cea01c64a70aab8aa/docs/COMPONENT_INTEGRATION.md#shared-screen-and-disclosure-accessibility)
+covers heading hierarchy, accessible names, keyboard interaction and
+expanded-state semantics. This is an adoption requirement for a future
+shared component version.
