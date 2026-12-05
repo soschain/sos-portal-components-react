@@ -211,3 +211,9 @@
   flex-basis: 100%;
   margin: 0;
 }
+.uhcp-patient-devices summary { cursor: pointer; }
+.uhcp-patient-devices-subtitle { display: block; margin-top: .25rem; }
+.uhcp-patient-devices form,
+.uhcp-patient-devices li { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.uhcp-patient-devices-add { color: var(--uhcp-success, #087a47); }
+.uhcp-patient-devices-remove { color: var(--uhcp-danger, #b42318); }

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add shared, localized controls to list, associate and disassociate patient devices.
+
 ## 0.5.10 - 2026-12-03
 
 - Explain when an assigned responder can view a shared Bluetooth reading.
