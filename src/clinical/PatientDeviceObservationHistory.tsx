@@ -5,12 +5,14 @@ import { ObservationStatuses } from 'fhir-data-utils-ts'
 import { VitalSignsCodes, VitalSignsUnits, type projectVitalSignObservationR4 } from 'fhir-data-utils-ts/vital-sign-observations'
 import { ClinicalTimeline } from './ClinicalTimeline.js'
 import { deviceObservationCopy } from './device-observations.js'
+import { useDeviceObservationWithdrawal, type DeviceObservationWithdrawal } from './DeviceObservationWithdrawal.js'
 
-type Observation = ReturnType<typeof projectVitalSignObservationR4>
-export type PatientDeviceObservationPage = Readonly<{ observations: readonly Observation[]; next?: string }>
+type Observation = ReturnType<typeof projectVitalSignObservationR4> & Readonly<{ meta?: { versionId: string } }>
+export type PatientDeviceObservationPage = Readonly<{ observations: readonly Observation[]; next?: string; mayWithdraw?: boolean }>
 export type PatientDeviceObservationAccess = Readonly<{
   locale: string
   read(reference: string, after: string | undefined, signal: AbortSignal): Promise<PatientDeviceObservationPage>
+  withdraw?(intent: DeviceObservationWithdrawal): Promise<void>
 }>
 
 const historyCopy = {
@@ -47,7 +49,7 @@ function labelFor(code: Observation['code'], locale: string) {
   return { key, label: translated ?? coding?.display ?? deviceObservationCopy(locale).kind }
 }
 
-export function PatientDeviceObservationHistory({ id, reference, label, locale, read, onClose }: Readonly<{
+export function PatientDeviceObservationHistory({ id, reference, label, locale, read, withdraw, onClose }: Readonly<{
   id: string
   reference: string
   label: string
@@ -63,12 +65,20 @@ export function PatientDeviceObservationHistory({ id, reference, label, locale, 
     observations: readonly Observation[]
     next?: string
     failed: boolean
+    mayWithdraw?: boolean
   }>()
   const result = lastResult?.source === read ? lastResult : undefined
   const observations = result?.observations ?? []
   const loading = result?.request !== request
   const failed = !loading && result?.failed
   const after = request.source === read ? request.after : undefined
+  const withdrawalAction = useDeviceObservationWithdrawal(locale, withdraw && result?.mayWithdraw
+    ? async intent => {
+      await withdraw(intent)
+      setResult(undefined)
+      setRequest({ source: read, after: undefined })
+    }
+    : undefined)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -80,7 +90,8 @@ export function PatientDeviceObservationHistory({ id, reference, label, locale, 
       setResult(previous => {
         const retained = after && previous?.source === read ? previous.observations : []
         const observations = [...new Map([...retained, ...matches].map(reading => [reading.id, reading])).values()]
-        return { source: read, request, observations, failed: false, ...(page.next && { next: page.next }) }
+        const mayWithdraw = page.mayWithdraw ?? Boolean(after && previous?.source === read && previous.mayWithdraw)
+        return { source: read, request, observations, failed: false, mayWithdraw, ...(page.next && { next: page.next }) }
       })
     }).catch(() => {
       if (!controller.signal.aborted) setResult(previous => ({
@@ -97,13 +108,17 @@ export function PatientDeviceObservationHistory({ id, reference, label, locale, 
   const entries = observations.map(reading => {
     const { key, label: readingLabel } = labelFor(reading.code, locale)
     options.set(key, readingLabel)
+    const revision = reading.meta?.versionId
     return {
       id: reading.id, title: readingLabel, dateTime: reading.effectiveDateTime, facets: { kind: [key] },
-      content: reading.valueQuantity ? <p>{quantity(reading.valueQuantity)}</p>
+      content: <>{reading.valueQuantity ? <p>{quantity(reading.valueQuantity)}</p>
         : <ul>{reading.component?.map(component => {
           const { key: componentKey, label: componentLabel } = labelFor(component.code, locale)
           return <li key={componentKey}>{componentLabel} <strong>{quantity(component.valueQuantity)}</strong></li>
-        })}</ul>,
+        })}</ul>}
+        {revision !== undefined && /^(0|[1-9][0-9]*)$/u.test(revision)
+          && Number.isSafeInteger(Number(revision)) && withdrawalAction(reference, reading.id, Number(revision))}
+      </>,
     }
   })
 

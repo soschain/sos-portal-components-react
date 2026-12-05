@@ -3,13 +3,9 @@
 import { useState } from 'react'
 import { ClinicalTimeline } from './ClinicalTimeline.js'
 import { deviceObservationCopy, deviceObservationLabel, type DeviceObservationBundle, type DeviceObservationResource } from './device-observations.js'
+import { useDeviceObservationWithdrawal, type DeviceObservationWithdrawal } from './DeviceObservationWithdrawal.js'
 
-
-export type DeviceObservationWithdrawal = Readonly<{
-  operationId: string
-  deviceReference: string
-  observations: readonly Readonly<{ id: string; revision: number }>[]
-}>
+export type { DeviceObservationWithdrawal } from './DeviceObservationWithdrawal.js'
 
 export function DeviceObservationsPanel({ bundle, subjectIdentifier, locale, onWithdraw }: Readonly<{
   bundle: DeviceObservationBundle
@@ -18,9 +14,7 @@ export function DeviceObservationsPanel({ bundle, subjectIdentifier, locale, onW
   onWithdraw?: (intent: DeviceObservationWithdrawal) => Promise<void>
 }>) {
   const [requestedDevice, selectDevice] = useState('')
-  const [withdrawal, selectWithdrawal] = useState<DeviceObservationWithdrawal>()
-  const [saving, setSaving] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const withdrawalAction = useDeviceObservationWithdrawal(locale, onWithdraw)
   const copy = deviceObservationCopy(locale)
   const resources = bundle.entry.map(entry => entry.resource)
   const devices = resources.filter((resource): resource is Extract<DeviceObservationResource, { resourceType: 'Device' }> =>
@@ -28,20 +22,6 @@ export function DeviceObservationsPanel({ bundle, subjectIdentifier, locale, onW
     resource.patient.identifier.value === subjectIdentifier)
   const device = devices.find(candidate => candidate.id === requestedDevice) ?? devices[0]
   if (!device) return null
-
-  async function withdraw() {
-    if (!onWithdraw || !withdrawal || saving) return
-    setSaving(true)
-    setFailed(false)
-    try {
-      await onWithdraw(withdrawal)
-      selectWithdrawal(undefined)
-    } catch {
-      setFailed(true)
-    } finally {
-      setSaving(false)
-    }
-  }
 
   const metrics = resources.filter((resource): resource is Extract<DeviceObservationResource, { resourceType: 'DeviceMetric' }> =>
     resource.resourceType === 'DeviceMetric' &&
@@ -61,17 +41,7 @@ export function DeviceObservationsPanel({ bundle, subjectIdentifier, locale, onW
       facets: { kind: [metric.id] },
       content: <>
         <p className="mt-2 text-lg font-semibold">{new Intl.NumberFormat(locale).format(value)}{unit ? ` ${unit}` : ''}</p>
-        {onWithdraw && (withdrawal?.observations[0]?.id === resource.id
-          ? <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" className="app-secondary-action" disabled={saving} onClick={() => void withdraw()}>{copy.confirm}</button>
-            <button type="button" className="app-secondary-action" disabled={saving} onClick={() => selectWithdrawal(undefined)}>{copy.cancel}</button>
-            {failed && <p role="alert">{copy.failed}</p>}
-          </div>
-          : <button type="button" className="app-secondary-action mt-2" disabled={saving} onClick={() => {
-            setFailed(false)
-            selectWithdrawal({ operationId: crypto.randomUUID(), deviceReference: `urn:uuid:${device.id}`,
-              observations: [{ id: resource.id, revision: 0 }] })
-          }}>{copy.withdraw}</button>)}
+        {withdrawalAction(`urn:uuid:${device.id}`, resource.id, 0)}
       </>,
     }]
   })

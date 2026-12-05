@@ -104,3 +104,52 @@ it('keeps paging available when an authorized page has no readings for the selec
   expect(read).toHaveBeenLastCalledWith(associated.reference, cursor, expect.any(AbortSignal))
   expect(screen.queryByRole('button', { name: 'Cargar más lecturas' })).toBeNull()
 })
+
+it('withdraws the exact reading revision after confirmation and refreshes the device history', async () => {
+  const deviceReference = `Device/${associated.reference.slice('urn:uuid:'.length)}`
+  const [reading] = normalizeVitalSignDeviceBatch({
+    subjectReference: `Patient/${example.resourceUuid}`, deviceReference,
+    readings: [{ kind: 'temperature', entryId: example.resourceUuid, value: 38, measuredAt: example.organizationScopedResources.slotStart }],
+  }).map(projectVitalSignObservationR4)
+  if (!reading) throw new Error('Expected the shared test reading.')
+  const read = vi.fn().mockResolvedValueOnce({
+    observations: [{ ...reading, meta: { versionId: '4' } }], mayWithdraw: true,
+  }).mockResolvedValueOnce({ observations: [], mayWithdraw: false })
+  const withdraw = vi.fn().mockRejectedValueOnce(new Error('Connection interrupted.')).mockResolvedValueOnce(undefined)
+  render(<PatientDeviceAssociationPanel {...props} observationAccess={{ locale: 'es', read, withdraw }} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Ver lecturas de Termómetro' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Marcar paciente incorrecto' }))
+  expect(withdraw).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Retirar lectura' }))
+  expect((await screen.findByRole('alert')).textContent).toBe('No se pudo retirar la lectura.')
+  expect(withdraw).toHaveBeenCalledWith({
+    deviceReference: associated.reference,
+    operationId: expect.any(String),
+    observations: [{ id: reading.id, revision: 4 }],
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Retirar lectura' }))
+  expect(await screen.findByText('No hay lecturas para estos filtros.')).toBeTruthy()
+  expect(withdraw).toHaveBeenCalledTimes(2)
+  expect(withdraw.mock.calls[1]).toEqual(withdraw.mock.calls[0])
+  expect(read).toHaveBeenLastCalledWith(associated.reference, undefined, expect.any(AbortSignal))
+})
+
+it('keeps legacy and read-only pages visible without offering withdrawal', async () => {
+  const [reading] = normalizeVitalSignDeviceBatch({
+    subjectReference: `Patient/${example.resourceUuid}`, deviceReference: `Device/${associated.reference.slice('urn:uuid:'.length)}`,
+    readings: [{ kind: 'temperature', entryId: example.resourceUuid, value: 38, measuredAt: example.organizationScopedResources.slotStart }],
+  }).map(projectVitalSignObservationR4)
+  if (!reading) throw new Error('Expected the shared test reading.')
+  const withdraw = vi.fn()
+  for (const snapshot of [
+    { observations: [reading], mayWithdraw: true },
+    { observations: [{ ...reading, meta: { versionId: '4' } }], mayWithdraw: false },
+  ]) {
+    const read = vi.fn().mockResolvedValue(snapshot)
+    const { unmount } = render(<PatientDeviceAssociationPanel {...props} observationAccess={{ locale: 'es', read, withdraw }} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Ver lecturas de Termómetro' }))
+    expect(await screen.findByRole('heading', { name: 'Temperatura corporal' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Marcar paciente incorrecto' })).toBeNull()
+    unmount()
+  }
+})
