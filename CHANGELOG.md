@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Show on-demand device histories with localized vitals, date and type filters, and bounded continuation.
+
 - Share the device observation timeline and confirmed withdrawal control across Personal and Professional.
 
 - Add shared, localized controls to list, associate and disassociate patient devices.

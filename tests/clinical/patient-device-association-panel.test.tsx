@@ -1,6 +1,7 @@
-// Flow contract: show the subject's device assignments and send only a selected device or association to authorized host callbacks.
+// Flow contract: show the subject's device assignments and send only a selected device or association to authorized host callbacks, and keep reading history bound to the selected patient and device.
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { normalizeVitalSignDeviceBatch, projectVitalSignObservationR4 } from 'fhir-data-utils-ts/vital-sign-observations'
 import { REPOSITORY_SAFE_EXAMPLES as example } from 'sos-data-utils-ts/repository-privacy'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PatientDeviceAssociationPanel } from '../../src/clinical/index.js'
@@ -65,4 +66,41 @@ describe('PatientDeviceAssociationPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: copy.associateDevice }))
     expect(associate).not.toHaveBeenCalled()
   })
+})
+
+it('opens only the selected device’s observations, keeps the view after removal, and resets on patient change', async () => {
+  const deviceReference = `Device/${associated.reference.slice('urn:uuid:'.length)}`
+  const readings = normalizeVitalSignDeviceBatch({
+    subjectReference: `Patient/${example.resourceUuid}`, deviceReference,
+    readings: [{ kind: 'temperature', entryId: example.resourceUuid, value: 38, measuredAt: example.organizationScopedResources.slotStart }],
+  }).map(projectVitalSignObservationR4)
+  const read = vi.fn(async () => ({ observations: readings }))
+  const observationAccess = { locale: 'es', read }
+  const { rerender } = render(<PatientDeviceAssociationPanel {...props} observationAccess={observationAccess} />)
+  expect(read).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Ver lecturas de Termómetro' }))
+  expect(await screen.findByText(/38.*°C|38.*Cel/u)).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'Temperatura corporal' })).toBeTruthy()
+  expect(read).toHaveBeenCalledWith(associated.reference, undefined, expect.any(AbortSignal))
+  rerender(<PatientDeviceAssociationPanel {...props} associated={[]} observationAccess={observationAccess} />)
+  expect(screen.getByRole('heading', { name: 'Temperatura corporal' })).toBeTruthy()
+  rerender(<PatientDeviceAssociationPanel {...props} associated={[]} subjectKey={example.subjectCardProviders.animalIndexDid}
+    observationAccess={observationAccess} />)
+  expect(screen.queryByRole('heading', { name: 'Temperatura corporal' })).toBeNull()
+})
+
+it('keeps paging available when an authorized page has no readings for the selected device', async () => {
+  const cursor = example.resourceUuid
+  const nextReadings = normalizeVitalSignDeviceBatch({
+    subjectReference: `Patient/${example.resourceUuid}`, deviceReference: `Device/${associated.reference.slice('urn:uuid:'.length)}`,
+    readings: [{ kind: 'temperature', entryId: example.resourceUuid, value: 38, measuredAt: example.organizationScopedResources.slotStart }],
+  }).map(projectVitalSignObservationR4)
+  const read = vi.fn(async (_device: string, after: string | undefined) =>
+    after === cursor ? { observations: nextReadings } : { observations: [], next: cursor })
+  render(<PatientDeviceAssociationPanel {...props} observationAccess={{ locale: 'es', read }} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Ver lecturas de Termómetro' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Cargar más lecturas' }))
+  expect(await screen.findByRole('heading', { name: 'Temperatura corporal' })).toBeTruthy()
+  expect(read).toHaveBeenLastCalledWith(associated.reference, cursor, expect.any(AbortSignal))
+  expect(screen.queryByRole('button', { name: 'Cargar más lecturas' })).toBeNull()
 })

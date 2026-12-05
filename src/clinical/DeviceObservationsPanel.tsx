@@ -2,22 +2,8 @@
 
 import { useState } from 'react'
 import { ClinicalTimeline } from './ClinicalTimeline.js'
-import { deviceObservationLabel, type DeviceObservationBundle, type DeviceObservationResource } from './device-observations.js'
+import { deviceObservationCopy, deviceObservationLabel, type DeviceObservationBundle, type DeviceObservationResource } from './device-observations.js'
 
-const labels = {
-  en: {
-    title: 'Device observations', device: 'Device', kind: 'Observation type',
-    from: 'From', to: 'To', date: 'Date', time: 'Time', useToday: 'Use today', useCurrentTime: 'Use current time',
-    previous: 'Previous', next: 'Next', showAll: 'Show all', empty: 'No readings match these filters.',
-    withdraw: 'Report incorrect patient', confirm: 'Withdraw reading', cancel: 'Cancel', failed: 'The reading could not be withdrawn.',
-  },
-  es: {
-    title: 'Observaciones de dispositivos', device: 'Dispositivo', kind: 'Tipo de observación',
-    from: 'Desde', to: 'Hasta', date: 'Fecha', time: 'Hora', useToday: 'Usar hoy', useCurrentTime: 'Usar hora actual',
-    previous: 'Anterior', next: 'Siguiente', showAll: 'Ver todas', empty: 'No hay lecturas para estos filtros.',
-    withdraw: 'Marcar paciente incorrecto', confirm: 'Retirar lectura', cancel: 'Cancelar', failed: 'No se pudo retirar la lectura.',
-  },
-}
 
 export type DeviceObservationWithdrawal = Readonly<{
   operationId: string
@@ -35,7 +21,7 @@ export function DeviceObservationsPanel({ bundle, subjectIdentifier, locale, onW
   const [withdrawal, selectWithdrawal] = useState<DeviceObservationWithdrawal>()
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
-  const copy = locale.startsWith('es') ? labels.es : labels.en
+  const copy = deviceObservationCopy(locale)
   const resources = bundle.entry.map(entry => entry.resource)
   const devices = resources.filter((resource): resource is Extract<DeviceObservationResource, { resourceType: 'Device' }> =>
     resource.resourceType === 'Device' &&

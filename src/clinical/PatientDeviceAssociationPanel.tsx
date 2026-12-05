@@ -1,6 +1,7 @@
 'use client'
 
-import { useId, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
+import { PatientDeviceObservationHistory, patientDeviceHistoryCopy, type PatientDeviceObservationAccess } from './PatientDeviceObservationHistory.js'
 
 export type PatientDeviceOption = Readonly<{ reference: string; label: string }>
 export type PatientDeviceAssignment = PatientDeviceOption & Readonly<{ id: string }>
@@ -26,18 +27,23 @@ export type PatientDeviceAssociationPanelProps = Readonly<{
   loading?: boolean
   busy?: boolean
   error?: string
+  observationAccess?: PatientDeviceObservationAccess
   onAssociate?(deviceReference: string): void
   onDisassociate?(assignment: PatientDeviceAssignment): void
 }>
 
 /** Personal and Professional supply the same authorized device state and actions. */
 export function PatientDeviceAssociationPanel({
-  subjectKey, available, associated, copy, loading, busy, error, onAssociate, onDisassociate,
+  subjectKey, available, associated, copy, loading, busy, error, observationAccess, onAssociate, onDisassociate,
 }: PatientDeviceAssociationPanelProps) {
   const title = useId()
   const subtitle = useId()
   const description = useId()
   const select = useId()
+  const history = useId()
+  const [selection, setSelection] = useState<{ subjectKey: string; device: PatientDeviceOption }>()
+  const selectedDevice = selection?.subjectKey === subjectKey ? selection.device : undefined
+  const readingCopy = observationAccess && patientDeviceHistoryCopy(observationAccess.locale)
   const disabled = Boolean(loading || busy)
 
   function associate(event: FormEvent<HTMLFormElement>) {
@@ -61,12 +67,20 @@ export function PatientDeviceAssociationPanel({
       {associated.length > 0 ? <ul aria-label={copy.associatedDevices}>
         {associated.map(assignment => <li key={assignment.id}>
           <span>{assignment.label}</span>
+          {readingCopy ? <button type="button" aria-expanded={selectedDevice?.reference === assignment.reference}
+            aria-controls={selectedDevice?.reference === assignment.reference ? history : undefined}
+            onClick={() => setSelection(selectedDevice?.reference === assignment.reference ? undefined : { subjectKey, device: assignment })}>
+            {readingCopy.open(assignment.label)}
+          </button> : null}
           {onDisassociate ? <button type="button" className="uhcp-patient-devices-remove"
             disabled={disabled} onClick={() => onDisassociate(assignment)}>
             {copy.disassociateDevice(assignment.label)}
           </button> : null}
         </li>)}
       </ul> : !loading && !error ? <p>{copy.noAssociatedDevices}</p> : null}
+      {observationAccess && selectedDevice && <PatientDeviceObservationHistory
+        key={`${subjectKey}:${selectedDevice.reference}`} id={history} reference={selectedDevice.reference} label={selectedDevice.label}
+        {...observationAccess} onClose={() => setSelection(undefined)} />}
       {onAssociate && available.length > 0 ? <form key={subjectKey} onSubmit={associate}>
         <label htmlFor={select}>{copy.selectDevice}</label>
         <select id={select} name="device" defaultValue="" required disabled={disabled}>

@@ -16,3 +16,5 @@ export { VitalSignDailyPanel, type VitalSignDailySessionInput } from './VitalSig
 export * from './PatientDeviceAssociationPanel.js'
 export * from './DeviceObservationsPanel.js'
 export * from './device-observations.js'
+
+export type { PatientDeviceObservationAccess, PatientDeviceObservationPage } from './PatientDeviceObservationHistory.js'
