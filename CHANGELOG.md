@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Share the device observation timeline and confirmed withdrawal control across Personal and Professional.
+
 - Add shared, localized controls to list, associate and disassociate patient devices.
 
 ## 0.5.10 - 2026-12-03

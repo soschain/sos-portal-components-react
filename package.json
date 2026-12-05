@@ -19,6 +19,10 @@
       "types": "./dist/identity/index.d.ts",
       "default": "./dist/identity/index.js"
     },
+    "./clinical/device-observations": {
+      "types": "./dist/clinical/device-observations.d.ts",
+      "default": "./dist/clinical/device-observations.js"
+    },
     "./clinical": {
       "types": "./dist/clinical/index.d.ts",
       "default": "./dist/clinical/index.js"

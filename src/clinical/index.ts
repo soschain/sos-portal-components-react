@@ -14,3 +14,5 @@ export * from './SchemaClinicalArtifactEditorV2.js'
 
 export { VitalSignDailyPanel, type VitalSignDailySessionInput } from './VitalSignDailyPanel.js'
 export * from './PatientDeviceAssociationPanel.js'
+export * from './DeviceObservationsPanel.js'
+export * from './device-observations.js'
