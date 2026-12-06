@@ -43,6 +43,16 @@ it('reopens retained readings for a removed device without offering another remo
   expect(onDisassociate).not.toHaveBeenCalled()
 })
 
+it('keeps a single previous-readings disclosure as assignment controls change', () => {
+  const observationAccess = { locale: 'en', readSources: vi.fn(async () => ({ devices: [] })), read: vi.fn(async () => ({ observations: [] })) }
+  const renderPanel = (active: boolean) => <PatientDeviceAssociationPanel {...props} observationAccess={observationAccess}
+    available={active ? [] : [available]} associated={active ? [associated] : []} onAssociate={vi.fn()} />
+  const view = render(renderPanel(false))
+  view.rerender(renderPanel(true))
+  view.rerender(renderPanel(false))
+  expect(screen.getAllByText('Devices with previous readings', { exact: true })).toHaveLength(1)
+})
+
 it('shows correction controls only for the device covered by the withdrawal grant', () => {
   const subject = { type: 'Patient' as const, identifier: { value: props.subjectKey } }
   const code = { text: 'Temperature', coding: [] }

@@ -79,7 +79,7 @@ export function PatientDeviceAssociationPanel({
           </button> : null}
         </li>)}
       </ul> : !loading && !error ? <p>{copy.noAssociatedDevices}</p> : null}
-      {observationAccess?.readSources && <PatientDeviceObservationSources key={subjectKey} associated={associated}
+      {observationAccess?.readSources && <PatientDeviceObservationSources key={`reading-sources:${subjectKey}`} associated={associated}
         locale={observationAccess.locale} read={observationAccess.readSources} selectedDevice={selectedDevice?.reference}
         onSelect={device => setSelection({ subjectKey, device })} />}
       {observationAccess && selectedDevice && <PatientDeviceObservationHistory
