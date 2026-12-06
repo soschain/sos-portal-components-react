@@ -223,3 +223,20 @@
 .uhcp-patient-device-history { border-top: 1px solid var(--uhcp-border); display: grid; gap: .75rem; margin-block: 1rem; padding-block: .75rem; }
 .uhcp-patient-device-history h3 { margin: 0; }
 .uhcp-patient-device-history > button { justify-self: start; }
+
+.uhcp-pqc-code {
+  display: inline-block;
+  padding: .2rem .55rem;
+  border-radius: .35rem;
+  background: #d9edf3;
+  color: #15445b;
+  font-weight: 600;
+}
+
+.uhcp-pqc-claims {
+  max-height: 55vh;
+  max-width: min(42rem, 80vw);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

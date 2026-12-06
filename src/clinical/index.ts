@@ -19,3 +19,5 @@ export * from './DeviceObservationsPanel.js'
 export * from './device-observations.js'
 
 export type { PatientDeviceObservationAccess, PatientDeviceObservationPage } from './PatientDeviceObservationHistory.js'
+
+export * from './PostQuantumClinicalPreview.js'

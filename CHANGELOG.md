@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Preview signed FHIR vaccination Bundles and explain when a patient DID mismatch prevents import.
+
+- Capture and verify numbered clinical QR parts in one shared view with localized vaccination data and accessible signed-claims disclosure.
+
 ## 0.5.11 - 2026-12-06
 
 - Pin SOS Data 0.8.10 and confine package test discovery to the maintained test directory.
