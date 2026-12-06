@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- Pin SOS Data 0.8.10 and confine package test discovery to the maintained test directory.
+- Populate device observation filters from the active device's public FHIR description before readings arrive, while preserving filters from retained readings.
+- Let users open previous device readings from the patient card without reopening the device assignment.
+- Limit the correction action to the authorized device when a history shows readings from several devices.
+- Recover a pending device association change after a reload using the same assignment ID. Confirm removal only after the backend acknowledges it and readback shows the link closed.
+- Confirm and withdraw a versioned device reading in the shared patient history when the host confirms update permission. Refresh the history after the provider accepts the correction.
+
+- Show on-demand device histories with localized vitals, date and type filters, and bounded continuation.
+
+- Share the device observation timeline and confirmed withdrawal control across Personal and Professional.
+
+- Add shared, localized controls to list, associate and disassociate patient devices.
+
 ## 0.5.10 - 2026-12-03
 
 - Explain when an assigned responder can view a shared Bluetooth reading.

@@ -342,6 +342,25 @@ presented as a production health/data credential. Detached or post-quantum QR
 support is tested only against its versioned transport contract, not inferred
 from rendering a QR image.
 
+### Patient device association
+
+Run this variant for a human patient and an animal patient, with the same
+subject open in Personal and Professional. Use a Personal controller and a
+professional whose patient permission covers medical devices. Include
+authorized doctors, nurses, nursing assistants, veterinarians and veterinary
+assistants in the applicable variants.
+
+1. In Personal, open Devices, select an available unit and associate it.
+   Reload both portals and check that Professional shows the same assignment.
+2. As Professional, disassociate the unit. Reload Personal to confirm the
+   assignment has ended and the unit can be selected again.
+3. Repeat with Professional creating the association and Personal ending it.
+   Confirm that a reading acquired during the assignment displays its device
+   and remains with the original patient after the device is reassigned.
+4. With read-only access, confirm that the affected patient’s active devices
+   are visible and the mutation controls are absent. With an unrelated
+   profile, confirm the BFF rejects direct requests to read or change them.
+
 ### Clinical certification and statistical opposition
 
 Use this variant of the clinical journey above. Record the exact portal

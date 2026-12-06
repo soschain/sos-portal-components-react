@@ -66,6 +66,13 @@ through the composition root. Calls use a dedicated RTC adapter; their
 invitations, terminal states and optional unanswered audio are Communications.
 Chat and assistant integrations have independent tests and dependencies.
 
+## Accessibility
+
+The shared requirements for the next screen and collapsible component version
+call for a localized title and support an optional localized subtitle and
+description. They also cover heading hierarchy, accessible names, keyboard
+interaction and expanded state. [Shared accessibility contract](https://github.com/antifraudservices/antifraud-common-components-react/blob/30b8843e3c652f68b2709a0cea01c64a70aab8aa/docs/COMPONENT_INTEGRATION.md#shared-screen-and-disclosure-accessibility).
+
 ## Adoption and platform support
 
 The common shell and profile-protection exports are available here. Several

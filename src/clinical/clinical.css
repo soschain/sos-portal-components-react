@@ -124,7 +124,10 @@
 .uhcp-clinical-timeline { display: grid; gap: 1rem; }
 .uhcp-clinical-filters, .uhcp-clinical-range { display: grid; gap: .75rem; }
 .uhcp-clinical-range { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.uhcp-clinical-filters fieldset { border: 1px solid var(--uhcp-border); border-radius: 1rem; display: flex; flex-wrap: wrap; gap: .75rem; margin: 0; padding: .75rem; }
+.uhcp-clinical-filters fieldset { border: 1px solid var(--uhcp-border); border-radius: 1rem; display: flex; flex-wrap: wrap; gap: .75rem; margin: 0; min-width: 0; padding: .75rem; }
+.uhcp-clinical-range > fieldset { align-items: end; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto; }
+.uhcp-clinical-range label { min-width: 0; }
+.uhcp-clinical-range input { box-sizing: border-box; min-width: 0; width: 100%; }
 .uhcp-clinical-filters legend { font-weight: 800; padding: 0 .35rem; }
 .uhcp-clinical-filters label { display: grid; gap: .3rem; }
 .uhcp-clinical-filters label:has(input[type='checkbox']) { align-items: center; display: flex; }
@@ -141,7 +144,7 @@
 .uhcp-clinical-date-time-fields { align-items: end; display: grid; gap: .5rem; grid-template-columns: minmax(0, 1fr) auto minmax(0, .7fr) auto; min-width: 0; }
 .uhcp-clinical-date-time-fields label { display: grid; font-weight: 800; gap: .35rem; }
 .uhcp-clinical-date-time-fields input { border: 1px solid var(--uhcp-border); border-radius: .7rem; color: var(--uhcp-text); font: inherit; min-width: 0; padding: .65rem; width: 100%; }
-@media (max-width: 620px) { .uhcp-clinical-range, .uhcp-clinical-date-time-fields { grid-template-columns: minmax(0, 1fr) auto; } .uhcp-clinical-editor form { grid-template-columns:minmax(0,1fr); } .uhcp-clinical-editor-date-time,.uhcp-clinical-editor-wide,.uhcp-clinical-editor-error,.uhcp-clinical-editor footer { grid-column:1; } }
+@media (max-width: 620px) { .uhcp-clinical-range { grid-template-columns: minmax(0, 1fr); } .uhcp-clinical-range > fieldset, .uhcp-clinical-date-time-fields { grid-template-columns: minmax(0, 1fr) auto; } .uhcp-clinical-editor form { grid-template-columns:minmax(0,1fr); } .uhcp-clinical-editor-date-time,.uhcp-clinical-editor-wide,.uhcp-clinical-editor-error,.uhcp-clinical-editor footer { grid-column:1; } }
 .uhcp-clinical-details { display: grid; gap: .3rem; margin: .6rem 0 0; }
 .uhcp-clinical-details div { align-items: baseline; display: flex; gap: .75rem; justify-content: space-between; }
 .uhcp-clinical-details dt { color: var(--uhcp-muted); font-size: .78rem; }
@@ -211,3 +214,12 @@
   flex-basis: 100%;
   margin: 0;
 }
+.uhcp-patient-devices summary { cursor: pointer; }
+.uhcp-patient-devices-subtitle { display: block; margin-top: .25rem; }
+.uhcp-patient-devices form,
+.uhcp-patient-devices li { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.uhcp-patient-devices-add { color: var(--uhcp-success, #087a47); }
+.uhcp-patient-devices-remove { color: var(--uhcp-danger, #b42318); }
+.uhcp-patient-device-history { border-top: 1px solid var(--uhcp-border); display: grid; gap: .75rem; margin-block: 1rem; padding-block: .75rem; }
+.uhcp-patient-device-history h3 { margin: 0; }
+.uhcp-patient-device-history > button { justify-self: start; }
