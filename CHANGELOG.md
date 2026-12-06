@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Recover a pending device association change after a reload using the same assignment ID. Confirm removal only after the backend acknowledges it and readback shows the link closed.
 - Confirm and withdraw a versioned device reading in the shared patient history when the host confirms update permission. Refresh the history after the provider accepts the correction.
 
 - Show on-demand device histories with localized vitals, date and type filters, and bounded continuation.
