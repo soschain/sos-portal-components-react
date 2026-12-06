@@ -13,13 +13,15 @@ export type PostQuantumClinicalResult = Readonly<{
     label: string
     englishLabel?: string
     lot?: string
+    patientDid?: string
   }>[]
 }>
 
 type Parts = Readonly<{ total: number; values: ReadonlyMap<number, string> }>
 
-export function PostQuantumClinicalPreview({ locale, onVerify, onImport }: Readonly<{
+export function PostQuantumClinicalPreview({ locale, subjectDid, onVerify, onImport }: Readonly<{
   locale: string
+  subjectDid?: string | undefined
   onVerify(parts: readonly string[]): Promise<PostQuantumClinicalResult>
   onImport?: ((parts: readonly string[]) => Promise<void>) | undefined
 }>) {
@@ -91,8 +93,12 @@ export function PostQuantumClinicalPreview({ locale, onVerify, onImport }: Reado
     setError('')
   }
 
+  const patientDids = [...new Set(result?.vaccinations.map(record => record.patientDid) ?? [])]
+  const subjectMismatch = !!subjectDid && !!patientDids.length &&
+    (patientDids.length !== 1 || patientDids[0] !== subjectDid)
+
   async function importRecord() {
-    if (!onImport || !result || !parts || busy || imported) return
+    if (!onImport || !result || !parts || busy || imported || subjectMismatch) return
     setBusy(true)
     setError('')
     try {
@@ -119,7 +125,13 @@ export function PostQuantumClinicalPreview({ locale, onVerify, onImport }: Reado
         <p>{statusLabel(record.status, es)}{record.lot && ` · ${t.lot} ${record.lot}`}</p>
       </article>)}
       <button type="button" onClick={() => dialog.current?.showModal()}>{t.details}</button>
-      {onImport && result.vaccinations.length > 0 && <button type="button" disabled={busy || imported} onClick={() => void importRecord()}>
+      {subjectMismatch && <p role="alert">
+        {es
+          ? 'El DID de paciente firmado no coincide con el DID de la tarjeta seleccionada. Para importar se necesita verificar el historial del cambio de proveedor.'
+          : 'The signed patient DID does not match the selected card DID. Import requires verified provider-change history.'}
+        {' '}{patientDids.filter(Boolean).join(', ')} · {subjectDid}
+      </p>}
+      {onImport && !subjectMismatch && result.vaccinations.length > 0 && <button type="button" disabled={busy || imported} onClick={() => void importRecord()}>
         {es ? 'Importar al historial' : 'Import into history'}
       </button>}
       {imported && <p role="status">{es ? 'Vacunación importada' : 'Vaccination imported'}</p>}
@@ -148,10 +160,10 @@ const clinicalDisplay = new Map([
 
 /** Localized presentation of the signed source document. Labels are not signed claims. */
 export function createPostQuantumClinicalResult(document: Record<string, unknown>, locale: string): PostQuantumClinicalResult {
-  if (!Array.isArray(document.data)) throw new TypeError('Expected JSON:API resource data')
-  const vaccinations = document.data.flatMap(entry => {
-    if (entry?.type !== 'org.hl7.fhir.api.Immunization') return []
-    const { date, status, 'vaccine-code': coding, 'lot-number': lot } = entry.attributes ?? {}
+  const records = document.resourceType === 'Bundle'
+    ? fhirVaccinationRecords(document)
+    : jsonApiVaccinationRecords(document)
+  const vaccinations = records.flatMap(({date, status, coding, lot, patientDid}) => {
     if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/u.test(date) ||
       typeof status !== 'string' || typeof coding !== 'string') return []
     const parsedDate = new Date(date)
@@ -165,9 +177,48 @@ export function createPostQuantumClinicalResult(document: Record<string, unknown
       label: (locale.startsWith('es') ? display?.es : display?.en) ?? code,
       ...(display ? { englishLabel: display.en } : {}),
       ...(typeof lot === 'string' ? { lot } : {}),
+      ...(patientDid ? { patientDid } : {}),
     }]
   })
   return { document, vaccinations }
+}
+
+function jsonApiVaccinationRecords(document: Record<string, unknown>) {
+  if (!Array.isArray(document.data)) throw new TypeError('Expected JSON:API resource data')
+  const entries = document.data
+  return entries.flatMap(entry => {
+    if (entry?.type !== 'org.hl7.fhir.api.Immunization') return []
+    const attributes = entry.attributes ?? {}
+    const matches = entries.filter(patient =>
+      patient?.type === 'org.hl7.fhir.api.Patient' && patient.id === attributes.patient)
+    const identifier = matches.length === 1 ? matches[0].attributes?.identifier : undefined
+    return [{ date: attributes.date, status: attributes.status, coding: attributes['vaccine-code'],
+      lot: attributes['lot-number'], patientDid: typeof identifier === 'string' && identifier.startsWith('did:web:') ? identifier : undefined }]
+  })
+}
+
+function fhirVaccinationRecords(document: Record<string, unknown>) {
+  if (!Array.isArray(document.entry)) throw new TypeError('Expected FHIR Bundle entries')
+  const entries = document.entry
+  return entries.flatMap(({ resource }) => {
+    if (resource?.resourceType !== 'Immunization') return []
+    const reference = resource.patient?.reference
+    const patients = typeof reference === 'string' ? entries.filter(entry =>
+      entry.resource?.resourceType === 'Patient' && (entry.fullUrl === reference ||
+        (typeof entry.resource.id === 'string' && `Patient/${entry.resource.id}` === reference))) : []
+    const identifiers = patients.length === 1 && Array.isArray(patients[0].resource.identifier)
+      ? patients[0].resource.identifier.flatMap(({ value }: { value?: unknown }) =>
+        typeof value === 'string' && value.startsWith('did:web:') ? [value] : []) : []
+    const firstCoding = resource.vaccineCode?.coding?.[0]
+    const aliases = new Map([
+      ['http://hl7.org/fhir/sid/cvx', 'org.hl7.fhir.sid.cvx'],
+      ['http://www.whocc.no/atcvet', 'no.whocc.atcvet'],
+    ])
+    const coding = firstCoding?.system && firstCoding?.code
+      ? `${aliases.get(firstCoding.system) ?? firstCoding.system}|${firstCoding.code}` : undefined
+    return [{ date: resource.occurrenceDateTime, status: resource.status, coding, lot: resource.lotNumber,
+      patientDid: identifiers.length === 1 ? identifiers[0] : undefined }]
+  })
 }
 
 /** Adapts the portals' authenticated verification responses to their shared preview. */

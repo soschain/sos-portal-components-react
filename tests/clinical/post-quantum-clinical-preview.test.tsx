@@ -43,3 +43,24 @@ it('derives clinical preview information from verified JSON:API claims', async (
     code: '113', system: 'CVX', date: '2026-12-06', status: 'completed', lot: 'DEMO', englishLabel: expect.any(String),
   })])
 })
+
+it('allows review of a signed FHIR vaccination when its historical patient DID differs from the selected card', async () => {
+  const oldDid = 'did:web:old.example.invalid:card:patient'
+  const currentDid = 'did:web:new.example.invalid:card:patient'
+  const document = { resourceType: 'Bundle', type: 'collection', entry: [
+    { fullUrl: 'resource:0', resource: { resourceType: 'Patient', identifier: [{ value: oldDid }] } },
+    { fullUrl: 'resource:1', resource: { resourceType: 'Immunization', patient: { reference: 'resource:0' },
+      occurrenceDateTime: '2026-12-06', status: 'completed', vaccineCode: { coding: [{ system: 'http://hl7.org/fhir/sid/cvx', code: '113' }] } } },
+  ] }
+  const result = createPostQuantumClinicalResult(document, 'es')
+  expect(result.vaccinations).toHaveLength(1)
+  const onImport = vi.fn()
+  render(<PostQuantumClinicalPreview locale="es" subjectDid={currentDid} onImport={onImport} onVerify={async () => result}/>)
+  fireEvent.change(screen.getByLabelText('Parte de la credencial PQC'), { target: { value: 'PQC1/1:EXAMPLE' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Añadir parte' }))
+  const warning = await screen.findByRole('alert')
+  expect(warning.textContent).toContain(oldDid)
+  expect(warning.textContent).toContain(currentDid)
+  expect(screen.queryByRole('button', { name: 'Importar al historial' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Ver datos firmados' })).toBeTruthy()
+})
