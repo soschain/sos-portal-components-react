@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.6.0 - 2026-12-06
+
 - Preview signed FHIR vaccination Bundles and explain when a patient DID mismatch prevents import.
 
 - Capture and verify numbered clinical QR parts in one shared view with localized vaccination data and accessible signed-claims disclosure.
