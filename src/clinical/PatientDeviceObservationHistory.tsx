@@ -6,12 +6,15 @@ import { VitalSignsCodes, VitalSignsUnits, type projectVitalSignObservationR4 } 
 import { ClinicalTimeline } from './ClinicalTimeline.js'
 import { deviceObservationCopy } from './device-observations.js'
 import { useDeviceObservationWithdrawal, type DeviceObservationWithdrawal } from './DeviceObservationWithdrawal.js'
+import type { PatientDeviceOption } from './PatientDeviceAssociationPanel.js'
 
 type Observation = ReturnType<typeof projectVitalSignObservationR4> & Readonly<{ meta?: { versionId: string } }>
 export type PatientDeviceObservationPage = Readonly<{ observations: readonly Observation[]; next?: string; mayWithdraw?: boolean }>
+export type PatientDeviceObservationSourcesPage = Readonly<{ devices: readonly PatientDeviceOption[]; next?: string }>
 export type PatientDeviceObservationAccess = Readonly<{
   locale: string
   read(reference: string, after: string | undefined, signal: AbortSignal): Promise<PatientDeviceObservationPage>
+  readSources?(after: string | undefined, signal: AbortSignal): Promise<PatientDeviceObservationSourcesPage>
   withdraw?(intent: DeviceObservationWithdrawal): Promise<void>
 }>
 

@@ -1,6 +1,6 @@
 // Flow contract: show the subject's device assignments and send only a selected device or association to authorized host callbacks, and keep reading history bound to the selected patient and device.
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { normalizeVitalSignDeviceBatch, projectVitalSignObservationR4 } from 'fhir-data-utils-ts/vital-sign-observations'
 import { REPOSITORY_SAFE_EXAMPLES as example } from 'sos-data-utils-ts/repository-privacy'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -25,6 +25,23 @@ const associated = { id: example.resourceUuid,
 const props = { subjectKey: example.subjectCardProviders.humanIndexDid, copy, available: [available], associated: [associated] }
 
 afterEach(cleanup)
+
+it('reopens retained readings for a removed device without offering another removal', async () => {
+  const readSources = vi.fn(async () => ({ devices: [available, associated] }))
+  const read = vi.fn(async () => ({ observations: [] }))
+  const onDisassociate = vi.fn()
+  render(<PatientDeviceAssociationPanel {...props} observationAccess={{ locale: 'en', readSources, read }}
+    onDisassociate={onDisassociate} />)
+  fireEvent.click(screen.getByText(copy.title))
+  expect(readSources).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByText('Devices with previous readings'))
+  const previous = await screen.findByRole('list', { name: 'Devices with previous readings' })
+  expect(within(previous).queryByText(associated.label)).toBeNull()
+  fireEvent.click(within(previous).getByRole('button', { name: `View readings for ${available.label}` }))
+  expect(await screen.findByRole('button', { name: 'Close readings' })).toBeTruthy()
+  expect(read).toHaveBeenCalledWith(available.reference, undefined, expect.any(AbortSignal))
+  expect(onDisassociate).not.toHaveBeenCalled()
+})
 
 it('shows correction controls only for the device covered by the withdrawal grant', () => {
   const subject = { type: 'Patient' as const, identifier: { value: props.subjectKey } }

@@ -2,6 +2,7 @@
 
 import { useId, useState, type FormEvent } from 'react'
 import { PatientDeviceObservationHistory, patientDeviceHistoryCopy, type PatientDeviceObservationAccess } from './PatientDeviceObservationHistory.js'
+import { PatientDeviceObservationSources } from './PatientDeviceObservationSources.js'
 
 export type PatientDeviceOption = Readonly<{ reference: string; label: string }>
 export type PatientDeviceAssignment = PatientDeviceOption & Readonly<{ id: string }>
@@ -78,6 +79,9 @@ export function PatientDeviceAssociationPanel({
           </button> : null}
         </li>)}
       </ul> : !loading && !error ? <p>{copy.noAssociatedDevices}</p> : null}
+      {observationAccess?.readSources && <PatientDeviceObservationSources key={subjectKey} associated={associated}
+        locale={observationAccess.locale} read={observationAccess.readSources} selectedDevice={selectedDevice?.reference}
+        onSelect={device => setSelection({ subjectKey, device })} />}
       {observationAccess && selectedDevice && <PatientDeviceObservationHistory
         key={`${subjectKey}:${selectedDevice.reference}`} id={history} reference={selectedDevice.reference} label={selectedDevice.label}
         {...observationAccess} onClose={() => setSelection(undefined)} />}
