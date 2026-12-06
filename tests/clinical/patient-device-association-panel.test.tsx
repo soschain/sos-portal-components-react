@@ -1,7 +1,7 @@
 // Flow contract: show the subject's device assignments and send only a selected device or association to authorized host callbacks, and keep reading history bound to the selected patient and device.
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { normalizeVitalSignDeviceBatch, projectVitalSignObservationR4 } from 'fhir-data-utils-ts/vital-sign-observations'
+import { normalizeVitalSignDeviceBatch, projectVitalSignObservationR4, VitalSignsCodes } from 'fhir-data-utils-ts/vital-sign-observations'
 import { REPOSITORY_SAFE_EXAMPLES as example } from 'sos-data-utils-ts/repository-privacy'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DeviceObservationsPanel, PatientDeviceAssociationPanel, type DeviceObservationBundle } from '../../src/clinical/index.js'
@@ -24,7 +24,49 @@ const associated = { id: example.resourceUuid,
   reference: `urn:uuid:${example.organizationScopedResources.scheduleUuid}`, label: 'Termómetro' }
 const props = { subjectKey: example.subjectCardProviders.humanIndexDid, copy, available: [available], associated: [associated] }
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+it('shows the published observation types before the first reading without sharing patient credentials', async () => {
+  const observationDefinitionUrl = 'https://manufacturer.example/monitoring/version-2.json'
+  const observationTypes = [VitalSignsCodes.BodyTemperature, VitalSignsCodes.HeartRate]
+  const fetchDescription = vi.fn(async () => Response.json({
+    resourceType: 'Bundle', type: 'collection', entry: [
+      { resource: { resourceType: 'DeviceDefinition', modelNumber: 'fixture-monitor', version: ['2.0'] } },
+      ...observationTypes.map(({ system, code, display }) => ({
+        resource: { resourceType: 'ObservationDefinition', code: { coding: [{ system, code, display }] } },
+      })),
+    ],
+  }))
+  vi.stubGlobal('fetch', fetchDescription)
+  const read = vi.fn(async () => ({ observations: [], observationDefinitionUrl }))
+  render(<PatientDeviceAssociationPanel {...props} observationAccess={{ locale: 'es', read }} />)
+  expect(fetchDescription).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Ver lecturas de Termómetro' }))
+  expect(await screen.findByRole('checkbox', { name: 'Frecuencia cardíaca' })).toBeTruthy()
+  expect(screen.getByRole('checkbox', { name: 'Temperatura corporal' })).toBeTruthy()
+  expect(screen.getByText('No hay lecturas para estos filtros.')).toBeTruthy()
+  expect(fetchDescription).toHaveBeenCalledWith(observationDefinitionUrl, {
+    credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
+    headers: { accept: 'application/fhir+json, application/json' }, signal: expect.any(AbortSignal),
+  })
+})
+
+it('keeps filters from existing readings if the public description is unavailable', async () => {
+  const fetchDescription = vi.fn(async () => new Response(null, { status: 404 }))
+  vi.stubGlobal('fetch', fetchDescription)
+  const observations = normalizeVitalSignDeviceBatch({
+    subjectReference: `Patient/${example.resourceUuid}`, deviceReference: `Device/${associated.reference.slice('urn:uuid:'.length)}`,
+    readings: [{ kind: 'temperature', entryId: example.resourceUuid, value: 38, measuredAt: example.organizationScopedResources.slotStart }],
+  }).map(projectVitalSignObservationR4)
+  const read = vi.fn(async () => ({ observations, observationDefinitionUrl: 'https://manufacturer.example/monitoring/version-2.json' }))
+  render(<PatientDeviceAssociationPanel {...props} observationAccess={{ locale: 'es', read }} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Ver lecturas de Termómetro' }))
+  expect(await screen.findByRole('checkbox', { name: 'Temperatura corporal' })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'Temperatura corporal' })).toBeTruthy()
+})
 
 it('reopens retained readings for a removed device without offering another removal', async () => {
   const readSources = vi.fn(async () => ({ devices: [available, associated] }))

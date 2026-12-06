@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Populate device observation filters from the active device's public FHIR description before readings arrive, while preserving filters from retained readings.
 - Let users open previous device readings from the patient card without reopening the device assignment.
 - Limit the correction action to the authorized device when a history shows readings from several devices.
 - Recover a pending device association change after a reload using the same assignment ID. Confirm removal only after the backend acknowledges it and readback shows the link closed.
