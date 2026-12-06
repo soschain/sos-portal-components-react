@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Pin SOS Data 0.8.10 and confine package test discovery to the maintained test directory.
 - Populate device observation filters from the active device's public FHIR description before readings arrive, while preserving filters from retained readings.
 - Let users open previous device readings from the patient card without reopening the device assignment.
 - Limit the correction action to the authorized device when a history shows readings from several devices.
