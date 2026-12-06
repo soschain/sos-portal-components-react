@@ -7,11 +7,12 @@ import { useDeviceObservationWithdrawal, type DeviceObservationWithdrawal } from
 
 export type { DeviceObservationWithdrawal } from './DeviceObservationWithdrawal.js'
 
-export function DeviceObservationsPanel({ bundle, subjectIdentifier, locale, onWithdraw }: Readonly<{
+export function DeviceObservationsPanel({ bundle, subjectIdentifier, locale, onWithdraw, withdrawableDeviceReference }: Readonly<{
   bundle: DeviceObservationBundle
   subjectIdentifier: string
   locale: string
   onWithdraw?: (intent: DeviceObservationWithdrawal) => Promise<void>
+  withdrawableDeviceReference?: string
 }>) {
   const [requestedDevice, selectDevice] = useState('')
   const withdrawalAction = useDeviceObservationWithdrawal(locale, onWithdraw)
@@ -22,6 +23,8 @@ export function DeviceObservationsPanel({ bundle, subjectIdentifier, locale, onW
     resource.patient.identifier.value === subjectIdentifier)
   const device = devices.find(candidate => candidate.id === requestedDevice) ?? devices[0]
   if (!device) return null
+  const deviceReference = `urn:uuid:${device.id}`
+  const canWithdraw = withdrawableDeviceReference === undefined || withdrawableDeviceReference === deviceReference
 
   const metrics = resources.filter((resource): resource is Extract<DeviceObservationResource, { resourceType: 'DeviceMetric' }> =>
     resource.resourceType === 'DeviceMetric' &&
@@ -41,7 +44,7 @@ export function DeviceObservationsPanel({ bundle, subjectIdentifier, locale, onW
       facets: { kind: [metric.id] },
       content: <>
         <p className="mt-2 text-lg font-semibold">{new Intl.NumberFormat(locale).format(value)}{unit ? ` ${unit}` : ''}</p>
-        {withdrawalAction(`urn:uuid:${device.id}`, resource.id, 0)}
+        {canWithdraw && withdrawalAction(deviceReference, resource.id, 0)}
       </>,
     }]
   })

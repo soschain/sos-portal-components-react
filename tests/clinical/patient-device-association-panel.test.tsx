@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { normalizeVitalSignDeviceBatch, projectVitalSignObservationR4 } from 'fhir-data-utils-ts/vital-sign-observations'
 import { REPOSITORY_SAFE_EXAMPLES as example } from 'sos-data-utils-ts/repository-privacy'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { PatientDeviceAssociationPanel } from '../../src/clinical/index.js'
+import { DeviceObservationsPanel, PatientDeviceAssociationPanel, type DeviceObservationBundle } from '../../src/clinical/index.js'
 
 const copy = {
   title: 'Dispositivos',
@@ -25,6 +25,27 @@ const associated = { id: example.resourceUuid,
 const props = { subjectKey: example.subjectCardProviders.humanIndexDid, copy, available: [available], associated: [associated] }
 
 afterEach(cleanup)
+
+it('shows correction controls only for the device covered by the withdrawal grant', () => {
+  const subject = { type: 'Patient' as const, identifier: { value: props.subjectKey } }
+  const code = { text: 'Temperature', coding: [] }
+  const devices = [available, associated].map(device => ({ ...device, id: device.reference.slice('urn:uuid:'.length) }))
+  const bundle: DeviceObservationBundle = { resourceType: 'Bundle', type: 'collection', entry: devices.flatMap(device => {
+    const resources: DeviceObservationBundle['entry'][number]['resource'][] = [
+      { resourceType: 'Device', id: device.id, patient: subject, deviceName: [{ name: device.label, type: 'user-friendly-name' }] },
+      { resourceType: 'DeviceMetric', id: `${device.id}-metric`, source: { reference: `Device/${device.id}` }, type: code, category: 'measurement' },
+      { resourceType: 'Observation', id: `${device.id}-reading`, subject, device: { reference: `DeviceMetric/${device.id}-metric` },
+        status: 'final', code, effectiveDateTime: example.organizationScopedResources.slotStart, valueInteger: 37 },
+    ]
+    return resources.map(resource => ({ fullUrl: `${example.httpsBaseUrl}/${resource.resourceType}/${resource.id}`, resource }))
+  }) }
+  render(<DeviceObservationsPanel bundle={bundle} subjectIdentifier={props.subjectKey} locale="en"
+    onWithdraw={vi.fn()} withdrawableDeviceReference={available.reference} />)
+  fireEvent.click(screen.getByText('Device observations'))
+  expect(screen.getByRole('button', { name: 'Report incorrect patient' })).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('Device'), { target: { value: associated.reference.slice('urn:uuid:'.length) } })
+  expect(screen.queryByRole('button', { name: 'Report incorrect patient' })).toBeNull()
+})
 
 describe('PatientDeviceAssociationPanel', () => {
   it('uses a named disclosure and submits the selected device and the exact association', () => {
