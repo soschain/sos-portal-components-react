@@ -11,7 +11,9 @@ export const SOSCHAIN_SUBJECT_WORKSPACE_AREAS = [
   'products',
 ] as const
 
-export type SoschainWorkspaceArea = typeof SOSCHAIN_SUBJECT_WORKSPACE_AREAS[number]
+type DefaultWorkspaceArea = typeof SOSCHAIN_SUBJECT_WORKSPACE_AREAS[number]
+export type SoschainWorkspaceArea = DefaultWorkspaceArea | 'devices-mobility'
+type WorkspaceLinks = Record<DefaultWorkspaceArea, string> & Partial<Record<'devices-mobility', string>>
 
 export type SoschainCardSummary = Readonly<{
   identifier: string
@@ -63,7 +65,7 @@ export type SoschainWorkspaceCopy = Readonly<{
   workspaceEyebrow: string
   noCardTitle: string
   noCardBody: string
-  areas: Record<SoschainWorkspaceArea, string>
+  areas: WorkspaceLinks
   overviewTitle: string
   overviewBody: string
   healthSummaryTitle: string
@@ -79,6 +81,8 @@ export type SoschainWorkspaceCopy = Readonly<{
   placesBody: string
   productsTitle: string
   productsBody: string
+  devicesAndMobilityTitle?: string
+  devicesAndMobilityBody?: string
   communicationsTitle: string
   communicationsBody: string
   addPlace: string
@@ -95,7 +99,7 @@ export type SoschainWorkspaceProps = Readonly<{
   cards: readonly SoschainCardSummary[]
   selectedCard?: SoschainCardSummary
   activeArea: SoschainWorkspaceArea
-  areaHrefs: Record<SoschainWorkspaceArea, string>
+  areaHrefs: WorkspaceLinks
   places: readonly SoschainAssociationSummary[]
   products: readonly SoschainAssociationSummary[]
   communications: readonly SoschainCommunicationSummary[]
@@ -103,6 +107,7 @@ export type SoschainWorkspaceProps = Readonly<{
   communicationsContent?: ReactNode
   /** Host-authorized IPS/clinical projection, normally `IpsBundleSummary`. */
   healthSummary?: ReactNode
+  devicesAndMobility?: ReactNode
   /** False only when the host has already resolved a current write capability. */
   clinicalReadOnly?: boolean
   careJourneyContent?: ReactNode
@@ -162,6 +167,7 @@ export function SoschainWorkspace({
   communications,
   communicationsContent,
   healthSummary,
+  devicesAndMobility,
   clinicalReadOnly = true,
   careJourney = [],
   careJourneyContent,
@@ -172,7 +178,7 @@ export function SoschainWorkspace({
   importCardHref,
   overviewContent,
   primaryAreas,
-  availableAreas = SOSCHAIN_SUBJECT_WORKSPACE_AREAS,
+  availableAreas: configuredAreas,
   moreLabel = 'More',
   showCardIdentifier = true,
   onSelectCard,
@@ -214,10 +220,16 @@ export function SoschainWorkspace({
     )
   }
 
+  const availableAreas: readonly SoschainWorkspaceArea[] = configuredAreas
+    ?? (devicesAndMobility && copy.areas['devices-mobility'] && areaHrefs['devices-mobility']
+      ? [...SOSCHAIN_SUBJECT_WORKSPACE_AREAS, 'devices-mobility']
+      : SOSCHAIN_SUBJECT_WORKSPACE_AREAS)
   const resolvedActiveArea = availableAreas.includes(activeArea) ? activeArea : availableAreas[0] ?? 'overview'
   const visiblePrimaryAreas = (primaryAreas ?? availableAreas).filter(area => availableAreas.includes(area))
   const secondaryAreas = availableAreas.filter(area => !visiblePrimaryAreas.includes(area))
-  const title = resolvedActiveArea === 'places'
+  const title = resolvedActiveArea === 'devices-mobility'
+    ? copy.devicesAndMobilityTitle ?? copy.areas['devices-mobility']
+    : resolvedActiveArea === 'places'
     ? copy.placesTitle
     : resolvedActiveArea === 'products'
       ? copy.productsTitle
@@ -230,7 +242,9 @@ export function SoschainWorkspace({
         : resolvedActiveArea === 'emergency-data'
           ? copy.emergencyDataTitle
         : copy.overviewTitle
-  const body = resolvedActiveArea === 'places'
+  const body = resolvedActiveArea === 'devices-mobility'
+    ? copy.devicesAndMobilityBody
+    : resolvedActiveArea === 'places'
     ? copy.placesBody
     : resolvedActiveArea === 'products'
       ? copy.productsBody
@@ -272,7 +286,7 @@ export function SoschainWorkspace({
         <header>
           <div>
             <h2>{title}</h2>
-            <p>{body}</p>
+            {body ? <p>{body}</p> : null}
           </div>
           {(clinicalAreaIsReadOnly || associationAreaIsReadOnly) && (
             <span className="uhcp-sos-readonly">{copy.readOnly}</span>
@@ -288,6 +302,7 @@ export function SoschainWorkspace({
             {availableAreas.includes('care-journey') ? <article><strong>{careJourney.length}</strong><span>{copy.areas['care-journey']}</span></article> : null}
           </div>
         ))}
+        {resolvedActiveArea === 'devices-mobility' && devicesAndMobility}
         {resolvedActiveArea === 'health-summary' && (healthSummary ?? <p className="uhcp-sos-empty">{copy.emptyHealthSummary}</p>)}
         {resolvedActiveArea === 'care-journey' && (
           careJourneyContent ?? (careJourney.length === 0 ? <p className="uhcp-sos-empty">{copy.emptyCareJourney}</p> : (

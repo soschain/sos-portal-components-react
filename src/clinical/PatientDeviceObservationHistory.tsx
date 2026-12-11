@@ -154,18 +154,22 @@ export function PatientDeviceObservationHistory({ id, reference, label, locale, 
   const quantity = (value: NonNullable<Observation['valueQuantity']>) =>
     `${number.format(value.value)} ${displayUnits.get(value.code) ?? value.unit}`
   const options = new Map<string, string>()
+  const publishedOptions = new Map<string, string>()
   if (definitions && definitions.href === definitionUrl) {
     for (const coding of definitions.codings) {
       const { key, label } = codingLabel(coding, locale)
-      options.set(key, label)
+      publishedOptions.set(key, label)
     }
   }
   const entries = observations.map(reading => {
-    const { key, label: readingLabel } = codingLabel(reading.code.coding[0], locale)
-    options.set(key, readingLabel)
+    const publishedKeys = reading.code.coding.map(coding => codingLabel(coding, locale).key)
+      .filter(key => publishedOptions.has(key))
+    const { key, label: fallbackLabel } = codingLabel(reading.code.coding[0], locale)
+    const readingLabel = publishedOptions.get(publishedKeys[0] ?? '') ?? fallbackLabel
+    if (!publishedKeys.length) options.set(key, fallbackLabel)
     const revision = reading.meta?.versionId
     return {
-      id: reading.id, title: readingLabel, dateTime: reading.effectiveDateTime, facets: { kind: [key] },
+      id: reading.id, title: readingLabel, dateTime: reading.effectiveDateTime, facets: { kind: publishedKeys.length ? publishedKeys : [key] },
       content: <>{reading.valueQuantity ? <p>{quantity(reading.valueQuantity)}</p>
         : <ul>{reading.component?.map(component => {
           const { key: componentKey, label: componentLabel } = codingLabel(component.code.coding[0], locale)
@@ -185,7 +189,7 @@ export function PatientDeviceObservationHistory({ id, reference, label, locale, 
     {(observations.length > 0 || (!loading && !failed)) && <ClinicalTimeline
       key={definitionUrl ?? ''}
       entries={entries}
-      facets={[{ id: 'kind', label: timelineCopy.kind, options: [...options].map(([id, label]) => ({ id, label })) }]}
+      facets={[{ id: 'kind', label: timelineCopy.kind, options: [...publishedOptions, ...options].map(([id, label]) => ({ id, label })) }]}
       locale={locale}
       timeZone={Intl.DateTimeFormat().resolvedOptions().timeZone}
       labels={timelineCopy}

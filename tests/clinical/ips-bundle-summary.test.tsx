@@ -1,4 +1,5 @@
-// Flow contract: render every canonical IPS section and FHIR resource type through independent clinical projections, preserving manual text, translation and native composite values.
+// Flow contract: render the authorized IPS and resolve terminology searches through the same resource claim as authoring.
+// @vitest-environment jsdom
 /**
  * Flow contract:
  * 1. The host gives the component one already-loaded IPS document Bundle.
@@ -6,8 +7,9 @@
  * 3. The component renders one section container and its UI-ready cards.
  * 4. No browser ingestion or GW operation occurs in this rendering flow.
  */
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   FHIR_IPS_CLINICAL_ARTIFACT_SCHEMAS,
   FhirIpsClinicalArtifactTypes,
@@ -19,6 +21,78 @@ import {
 import { ResourceTypesFhirR4 } from 'fhir-data-utils-ts'
 import type { ClinicalResourceLike, ClinicalSectionView } from 'fhir-data-utils-ts/clinical-resource-view'
 import { IpsBundleSummary } from '../../src/clinical/IpsBundleSummary.js'
+
+afterEach(cleanup)
+
+it('offers one summary code search before sections plus scoped search entries', () => {
+  const html = renderToStaticMarkup(<IpsBundleSummary bundle={FHIR_IPS_ALL_SECTIONS_DEMO_DATA.bundle}
+    locale="en" emptyLabel="No data" searchable />);
+  expect(html).toContain('Resource type');
+  expect(html).toContain('Search this section');
+  expect(html.indexOf('Resource type')).toBeLessThan(html.indexOf('Search this section'));
+});
+
+it('shows a single styled and localized summary search', () => {
+  const html = renderToStaticMarkup(<IpsBundleSummary bundle={FHIR_IPS_ALL_SECTIONS_DEMO_DATA.bundle}
+    locale="es" emptyLabel="Sin datos" searchable />)
+  expect(html).toContain('class="uhcp-ips-search"')
+  expect(html).toContain('Vacunaciones')
+  expect(html).not.toContain('History of immunization')
+})
+
+it('opens just the chosen clinical section and exposes the desktop column setting', () => {
+  render(<IpsBundleSummary bundle={FHIR_IPS_ALL_SECTIONS_DEMO_DATA.bundle}
+    locale="es" emptyLabel="Sin datos" searchable sectionBrowser />)
+  expect(screen.getByRole('heading', { name: 'Buscar en el Índice Unificado de Salud' })).toBeTruthy()
+  const columns = screen.getByRole('combobox', { name: 'Columnas' }) as HTMLSelectElement
+  expect(columns.value).toBe('3')
+  fireEvent.change(columns, { target: { value: '4' } })
+  expect(columns.value).toBe('4')
+  const section = screen.getByRole('button', { name: /^Vacunaciones/ })
+  expect(section.getAttribute('aria-expanded')).toBe('false')
+  expect(screen.queryByRole('region', { name: 'Vacunaciones' })).toBeNull()
+  fireEvent.click(section)
+  expect(section.getAttribute('aria-expanded')).toBe('true')
+  expect(screen.getByRole('region', { name: 'Vacunaciones' })).toBeTruthy()
+  fireEvent.click(section)
+  expect(section.getAttribute('aria-expanded')).toBe('false')
+  expect(screen.queryByRole('region', { name: 'Vacunaciones' })).toBeNull()
+})
+
+it('shows the matching section when its filter is selected', () => {
+  render(<IpsBundleSummary bundle={FHIR_IPS_ALL_SECTIONS_DEMO_DATA.bundle}
+    locale="es" emptyLabel="Sin datos" searchable sectionBrowser />)
+  const filter = screen.getByRole('combobox', { name: 'Sección' }) as HTMLSelectElement
+  const vaccine = [...filter.options].find(option => option.text === 'Vacunaciones')!
+  fireEvent.change(filter, { target: { value: vaccine.value } })
+  expect(screen.getByRole('region', { name: 'Vacunaciones' })).toBeTruthy()
+})
+
+it('previews the selected person’s authorized record bundle for printing', () => {
+  render(<IpsBundleSummary bundle={FHIR_IPS_ALL_SECTIONS_DEMO_DATA.bundle}
+    locale="es" emptyLabel="Sin datos" searchable sectionBrowser booklet={{subjectLabel:'Ejemplo clínico'}} />)
+  expect(screen.queryByRole('heading', { name: 'Cartilla Internacional de Salud' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Vista de impresión' }))
+  const preview = screen.getByRole('region', { name: 'Cartilla Internacional de Salud' })
+  expect(preview.textContent).toContain('Ejemplo clínico')
+  expect(preview.textContent).toContain('Vacunaciones')
+  expect(screen.getByRole('button', { name: 'Imprimir o guardar PDF' })).toBeTruthy()
+})
+
+it('uses the vaccination authoring claim for scoped catalogue search', async () => {
+  const searchTerminology = vi.fn(async () => [])
+  render(<IpsBundleSummary bundle={FHIR_IPS_ALL_SECTIONS_DEMO_DATA.bundle}
+    locale="es" emptyLabel="Sin datos" searchable searchTerminology={searchTerminology} />)
+  const section = screen.getByLabelText('Sección') as HTMLSelectElement
+  const vaccination = [...section.options].find(option => option.text === 'Vacunaciones')
+  expect(vaccination).toBeDefined()
+  fireEvent.change(section, { target: { value: vaccination!.value } })
+  fireEvent.change(screen.getByRole('textbox', { name: 'Concepto o código' }), { target: { value: 'herpes' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Buscar códigos' }))
+  await waitFor(() => expect(searchTerminology).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+    resourceType: 'Immunization', claim: 'Immunization.vaccine-code', text: 'herpes',
+  })))
+})
 
 function concept(resourceType: string) {
   return {

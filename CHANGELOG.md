@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Offer a responsive section grid, expandable clinical records and an optional print preview for authorized IPS readers.
+
+- Present device readings in responsive paginated grids or lists, confirm removal from the individual record, and style and localize IPS search with scoped terminology lookup.
+
+- Share the authorized encounter transcript and composer and filter device observations by all declared ObservationDefinition codings.
+
+- Provide a dedicated devices and mobility destination, authorized in-summary code search and a daily readings editor with pending dates.
+
 ## 0.6.0 - 2026-12-06
 
 - Preview signed FHIR vaccination Bundles and explain when a patient DID mismatch prevents import.

@@ -1,4 +1,4 @@
-// Flow contract: show the subject's device assignments and send only a selected device or association to authorized host callbacks, and keep reading history bound to the selected patient and device.
+// Flow contract: show the subject's device assignments and send only a selected device or association to authorized host callbacks, keep published coding filters effective for the authorized device, and keep reading history bound to the selected patient and device.
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { normalizeVitalSignDeviceBatch, projectVitalSignObservationR4, VitalSignsCodes } from 'fhir-data-utils-ts/vital-sign-observations'
@@ -54,6 +54,31 @@ it('shows the published observation types before the first reading without shari
   })
 })
 
+it('matches a published code when the reading reports it alongside a manufacturer coding', async () => {
+  const publishedCode = VitalSignsCodes.BodyTemperature
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({
+    resourceType: 'Bundle', type: 'collection', entry: [
+      { resource: { resourceType: 'ObservationDefinition', code: { coding: [publishedCode] } } },
+    ],
+  })))
+  const observations = normalizeVitalSignDeviceBatch({
+    subjectReference: `Patient/${example.resourceUuid}`, deviceReference: `Device/${associated.reference.slice('urn:uuid:'.length)}`,
+    readings: [{ kind: 'temperature', entryId: example.resourceUuid, value: 38, measuredAt: example.organizationScopedResources.slotStart }],
+  }).map(projectVitalSignObservationR4).map(reading => ({
+    ...reading,
+    code: { coding: [
+      { system: 'https://manufacturer.example/codes', code: 'fixture-temperature', display: 'Temperatura del monitor' },
+      ...reading.code.coding,
+    ] },
+  }))
+  const read = vi.fn(async () => ({ observations, observationDefinitionUrl: 'https://manufacturer.example/monitoring/version-2.json' }))
+  render(<PatientDeviceAssociationPanel {...props} observationAccess={{ locale: 'es', read }} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Ver lecturas de Termómetro' }))
+  fireEvent.click(await screen.findByRole('checkbox', { name: 'Temperatura corporal' }))
+  expect(screen.getByText(/38.*°C/u)).toBeTruthy()
+  expect(screen.queryByRole('checkbox', { name: 'Temperatura del monitor' })).toBeNull()
+})
+
 it('keeps filters from existing readings if the public description is unavailable', async () => {
   const fetchDescription = vi.fn(async () => new Response(null, { status: 404 }))
   vi.stubGlobal('fetch', fetchDescription)
@@ -95,7 +120,7 @@ it('keeps a single previous-readings disclosure as assignment controls change', 
   expect(screen.getAllByText('Devices with previous readings', { exact: true })).toHaveLength(1)
 })
 
-it('shows correction controls only for the device covered by the withdrawal grant', () => {
+it('shows confirmed removal controls only for the device covered by the withdrawal grant', () => {
   const subject = { type: 'Patient' as const, identifier: { value: props.subjectKey } }
   const code = { text: 'Temperature', coding: [] }
   const devices = [available, associated].map(device => ({ ...device, id: device.reference.slice('urn:uuid:'.length) }))
@@ -108,12 +133,17 @@ it('shows correction controls only for the device covered by the withdrawal gran
     ]
     return resources.map(resource => ({ fullUrl: `${example.httpsBaseUrl}/${resource.resourceType}/${resource.id}`, resource }))
   }) }
+  const remove = vi.fn(async () => undefined)
   render(<DeviceObservationsPanel bundle={bundle} subjectIdentifier={props.subjectKey} locale="en"
-    onWithdraw={vi.fn()} withdrawableDeviceReference={available.reference} />)
+    onWithdraw={remove} withdrawableDeviceReference={available.reference} />)
   fireEvent.click(screen.getByText('Device observations'))
-  expect(screen.getByRole('button', { name: 'Report incorrect patient' })).toBeTruthy()
+  expect(screen.getByLabelText('View readings')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Remove reading' }))
+  expect(screen.getByText('Remove this reading from this individual’s record?')).toBeTruthy()
+  expect(remove).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
   fireEvent.change(screen.getByLabelText('Device'), { target: { value: associated.reference.slice('urn:uuid:'.length) } })
-  expect(screen.queryByRole('button', { name: 'Report incorrect patient' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Remove reading' })).toBeNull()
 })
 
 describe('PatientDeviceAssociationPanel', () => {
@@ -208,16 +238,16 @@ it('withdraws the exact reading revision after confirmation and refreshes the de
   const withdraw = vi.fn().mockRejectedValueOnce(new Error('Connection interrupted.')).mockResolvedValueOnce(undefined)
   render(<PatientDeviceAssociationPanel {...props} observationAccess={{ locale: 'es', read, withdraw }} />)
   fireEvent.click(screen.getByRole('button', { name: 'Ver lecturas de Termómetro' }))
-  fireEvent.click(await screen.findByRole('button', { name: 'Marcar paciente incorrecto' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Eliminar lectura' }))
   expect(withdraw).not.toHaveBeenCalled()
-  fireEvent.click(screen.getByRole('button', { name: 'Retirar lectura' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Confirmar eliminación' }))
   expect((await screen.findByRole('alert')).textContent).toBe('No se pudo retirar la lectura.')
   expect(withdraw).toHaveBeenCalledWith({
     deviceReference: associated.reference,
     operationId: expect.any(String),
     observations: [{ id: reading.id, revision: 4 }],
   })
-  fireEvent.click(screen.getByRole('button', { name: 'Retirar lectura' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Confirmar eliminación' }))
   expect(await screen.findByText('No hay lecturas para estos filtros.')).toBeTruthy()
   expect(withdraw).toHaveBeenCalledTimes(2)
   expect(withdraw.mock.calls[1]).toEqual(withdraw.mock.calls[0])
@@ -239,7 +269,7 @@ it('keeps legacy and read-only pages visible without offering withdrawal', async
     const { unmount } = render(<PatientDeviceAssociationPanel {...props} observationAccess={{ locale: 'es', read, withdraw }} />)
     fireEvent.click(screen.getByRole('button', { name: 'Ver lecturas de Termómetro' }))
     expect(await screen.findByRole('heading', { name: 'Temperatura corporal' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Marcar paciente incorrecto' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Eliminar lectura' })).toBeNull()
     unmount()
   }
 })

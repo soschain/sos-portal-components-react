@@ -240,3 +240,159 @@
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+
+.uhcp-clinical-timeline { container-type: inline-size; }
+.uhcp-clinical-range { grid-template-columns: minmax(0, 1fr); }
+.uhcp-reading-page { display: grid; gap: .75rem; grid-template-columns: minmax(0, 1fr); }
+.uhcp-reading-page[data-columns='3'] .uhcp-clinical-timeline-card,
+.uhcp-reading-page[data-columns='4'] .uhcp-clinical-timeline-card { align-content: start; }
+.uhcp-reading-page .uhcp-clinical-timeline-card { min-width: 0; overflow-wrap: anywhere; }
+.uhcp-reading-page .uhcp-clinical-timeline-card p { margin: 0; }
+.uhcp-reading-layout-control { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; width: fit-content; }
+.uhcp-clinical-timeline .uhcp-reading-remove { display: inline-grid; place-items: center; justify-self: start; width: 2.75rem; min-height: 2.75rem; padding: 0; }
+.uhcp-reading-confirmation { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.uhcp-clinical-timeline .uhcp-reading-confirmation p { flex-basis: 100%; }
+.uhcp-reading-confirmation [data-destructive] { font-weight: 700; }
+@container (min-width: 34rem) {
+  .uhcp-reading-page[data-columns='3'], .uhcp-reading-page[data-columns='4'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (min-width: 46rem) {
+  .uhcp-reading-page[data-columns='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .uhcp-clinical-range { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (min-width: 60rem) {
+  .uhcp-reading-page[data-columns='4'] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.uhcp-ips-search { display: grid; gap: .9rem; padding: 1rem; margin-block: 1rem; border: 1px solid var(--uhcp-border); border-radius: 1rem; background: var(--uhcp-panel-muted); }
+.uhcp-ips-search-heading { display: grid; gap: .25rem; }
+.uhcp-ips-search-heading h3, .uhcp-ips-search-heading p { margin: 0; }
+.uhcp-ips-search-heading p { color: var(--uhcp-muted); font-size: .88em; }
+.uhcp-ips-search-filters { display: flex; flex-wrap: wrap; gap: .8rem; }
+.uhcp-ips-search-filters label { display: grid; flex: 1 1 14rem; min-width: 0; gap: .35rem; font-weight: 650; }
+.uhcp-ips-search-filters select, .uhcp-reading-layout-control select { width: 100%; min-width: 0; min-height: 2.6rem; padding: .45rem .65rem; color: var(--uhcp-text); background: var(--uhcp-panel); border: 1px solid var(--uhcp-border); border-radius: .65rem; font: inherit; font-weight: 500; }
+.uhcp-ips-search .uhcp-ips-clear { justify-self: start; width: auto; padding: .25rem 0; color: var(--uhcp-turquoise); background: transparent; border: 0; text-decoration: underline; cursor: pointer; }
+@container (max-width: 21rem) {
+  .uhcp-clinical-range > fieldset { grid-template-columns: minmax(0, 1fr) auto; }
+}
+
+@container (min-width: 40rem) {
+  .uhcp-reading-page[data-list] .uhcp-clinical-timeline-card {
+    grid-template-columns: minmax(10rem, 1fr) minmax(10rem, 1fr) minmax(5rem, auto) auto;
+    align-items: center;
+    padding-block: .55rem;
+  }
+  .uhcp-reading-page[data-list] .uhcp-reading-confirmation { grid-column: 1 / -1; }
+}
+
+.uhcp-ips-browser {
+  margin-block: 1rem;
+  display: grid;
+  gap: .85rem;
+  container-type: inline-size;
+}
+
+.uhcp-ips-section-navigation,
+.uhcp-ips-selected-section { min-width: 0; }
+
+.uhcp-ips-section-navigation-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .6rem;
+  margin-bottom: .65rem;
+}
+
+.uhcp-ips-section-navigation-header h3 { margin: 0; }
+
+.uhcp-ips-columns { display: flex; align-items: center; gap: .45rem; }
+.uhcp-ips-columns select {
+  min-height: 2.25rem;
+  padding: .2rem .45rem;
+  border: 1px solid var(--uhcp-border);
+  border-radius: .5rem;
+  background: var(--uhcp-panel);
+  color: var(--uhcp-text);
+}
+
+.uhcp-ips-section-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+  margin: 0;
+  gap: .45rem;
+  list-style: none;
+}
+
+.uhcp-ips-section-list li { min-width: 0; }
+
+.uhcp-ips-section-list button {
+  display: flex;
+  width: 100%;
+  min-height: 2.75rem;
+  min-width: 0;
+  height: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: .45rem;
+  padding: .5rem .7rem;
+  border: 1px solid var(--uhcp-border);
+  border-radius: .7rem;
+  background: var(--uhcp-panel-muted);
+  color: var(--uhcp-text);
+  font: inherit;
+  font-weight: 650;
+  text-align: start;
+  cursor: pointer;
+}
+
+.uhcp-ips-section-list button span:first-child { overflow-wrap: anywhere; }
+.uhcp-ips-section-list button[aria-expanded="true"] {
+  border-color: var(--uhcp-turquoise);
+  background: color-mix(in srgb, var(--uhcp-turquoise) 15%, var(--uhcp-panel));
+}
+.uhcp-ips-section-list button:focus-visible { outline: 2px solid var(--uhcp-turquoise); outline-offset: 2px; }
+.uhcp-ips-section-count { font-variant-numeric: tabular-nums; }
+.uhcp-ips-selected-section[hidden] { display: none; }
+.uhcp-ips-selected-section .uhcp-clinical-grid { grid-template-columns: minmax(0, 1fr); }
+.uhcp-ips-record summary { cursor: pointer; }
+.uhcp-ips-record summary .uhcp-clinical-date { display: block; padding-inline-start: .9rem; }
+
+@container (min-width: 490px) {
+  .uhcp-ips-section-list:not([data-columns="1"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@container (min-width: 690px) {
+  .uhcp-ips-section-list:not([data-columns="1"]) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@container (min-width: 920px) {
+  .uhcp-ips-section-list:is([data-columns="4"], [data-columns="5"]) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@container (min-width: 1090px) {
+  .uhcp-ips-section-list[data-columns="5"] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1340px) {
+  .uhcp-ips-browser:has(.uhcp-ips-section-list[data-columns="3"]) {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.uhcp-ips-booklet { display: grid; gap: .75rem; margin-block: .85rem; justify-items: start; }
+.uhcp-ips-booklet-paper {
+  display: grid;
+  gap: .8rem;
+  width: 100%;
+  padding: 1rem;
+  box-sizing: border-box;
+  background: var(--uhcp-panel);
+  border: 1px solid var(--uhcp-border);
+  border-radius: 1rem;
+}
+.uhcp-ips-booklet-header { display: flex; align-items: center; gap: .8rem; }
+.uhcp-ips-booklet-header img { width: 3.5rem; height: auto; }
+.uhcp-ips-booklet-header h2, .uhcp-ips-booklet-header p { margin: .25rem 0; }

@@ -1,9 +1,10 @@
 'use client'
 
-import { useId, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useId, useMemo, useState, type FormEvent } from 'react'
 import {
   ObservationClaim,
   VitalSignUnit,
+  VitalSignCode,
   parseObservationComponents,
   type RepeatedVitalSignReading,
   type VitalSignDailyDocument,
@@ -32,6 +33,8 @@ export function VitalSignDailyPanel(input: Readonly<{
   onSave(value: VitalSignDailySessionInput): Promise<VitalSignDailyDocument | void>
   onRead(localDate: string): Promise<VitalSignDailyDocument | void>
   onFinalize(localDate: string): Promise<VitalSignDailyDocument | void>
+  onListDraftDates?: () => Promise<readonly string[]>
+  onDraftPresenceChange?: (localDate: string, present: boolean) => void
   busy: boolean
   canCreate?: boolean
   canRead?: boolean
@@ -54,12 +57,27 @@ export function VitalSignDailyPanel(input: Readonly<{
   const [eventTiming, setEventTiming] = useState<VitalSignEventTiming>('MORN')
   const [unit, setUnit] = useState<VitalSignQuantityUnit>(VitalSignUnit.temperature)
   const [times, setTimes] = useState(defaults.times)
+  const { onListDraftDates, onDraftPresenceChange } = input
+  const [readCount, setReadCount] = useState(onListDraftDates ? 1 : 3)
+  const [draftDates, setDraftDates] = useState<readonly string[]>([])
+  const es = input.locale?.startsWith('es')
+
+  useEffect(() => {
+    if (!onListDraftDates) return
+    let active = true
+    void onListDraftDates().then(dates => {
+      if (!active) return
+      setDraftDates(dates)
+      dates.forEach(date => onDraftPresenceChange?.(date, true))
+    }).catch(() => { if (active) setError(true) })
+    return () => { active = false }
+  }, [onListDraftDates, onDraftPresenceChange])
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     await run(async () => {
-      const readings = times.map((time, index): ReadingInput => {
+      const readings = times.slice(0, readCount).map((time, index): ReadingInput => {
         const measuredAt = localDateTime(localDate, time)
         if (kind === 'blood-pressure') {
           return {
@@ -90,6 +108,12 @@ export function VitalSignDailyPanel(input: Readonly<{
     try {
       const result = await action()
       if (result || clearMissing) setDocument(result || undefined)
+      if (result) {
+        const { localDate: date, status } = result
+        const present = status === 'preliminary'
+        setDraftDates(dates => present ? [...new Set([...dates, date])].sort().reverse() : dates.filter(item => item !== date))
+        onDraftPresenceChange?.(date, present)
+      }
     } catch {
       setError(true)
     } finally {
@@ -103,7 +127,13 @@ export function VitalSignDailyPanel(input: Readonly<{
 
   return <section className="form vital-sign-daily-panel" aria-labelledby={titleId} aria-busy={busy}>
     <h3 id={titleId}>{t.vitalSignDailyTitle}</h3>
-    <p className="muted">{t.vitalSignDailyHelp}</p>
+    {draftDates.length > 0 && <div>
+      <strong>{es ? 'Borradores pendientes de confirmar' : 'Drafts awaiting confirmation'}</strong>
+      <ul>{draftDates.map(date => <li key={date}><button type="button" disabled={busy || confirming} onClick={() => {
+        setLocalDate(date)
+        void run(() => input.onRead(date), true)
+      }}>{date}</button></li>)}</ul>
+    </div>}
     <form className="form" onSubmit={save}>
       <label>{t.vitalSignLocalDate}<input type="date" value={localDate} onChange={event => { setLocalDate(event.currentTarget.value); setConfirming(false) }} required /></label>
       {canCreate && <fieldset className="form" disabled={busy || confirming}>
@@ -134,7 +164,14 @@ export function VitalSignDailyPanel(input: Readonly<{
             </>}
           </select>
         </label>}
-        {times.map((time, index) => <fieldset className="daily-vital-sign-reading" key={index}>
+        {onListDraftDates && <label>{es ? 'Número de tomas' : 'Number of readings'}
+          <select value={readCount} onChange={event => setReadCount(Number(event.currentTarget.value))}>
+            <option value={1}>{es ? 'Una toma' : 'One reading'}</option>
+            <option value={3}>{es ? 'Tres tomas y promedio' : 'Three readings and average'}</option>
+          </select>
+        </label>}
+        {readCount === 3 && <p className="muted">{t.vitalSignDailyHelp}</p>}
+        {times.slice(0, readCount).map((time, index) => <fieldset className="daily-vital-sign-reading" key={index}>
           <legend>{t.vitalSignReading} {index + 1}</legend>
           <label>{`${t.vitalSignReading} ${index + 1} ${t.vitalSignTime}`}<input type="time" step="60" value={time} onChange={event => {
               const nextTime = event.currentTarget.value
@@ -145,21 +182,28 @@ export function VitalSignDailyPanel(input: Readonly<{
             <label>{`${t.vitalSignReading} ${index + 1} ${t.vitalSignDiastolic} (mmHg)`}<input name={`diastolic-${index}`} type="number" min="1" step="0.1" required /></label>
           </> : <label>{`${t.vitalSignReading} ${index + 1} ${t.vitalSignValue}`}<input name={`value-${index}`} type="number" min="0.1" step="0.1" required /></label>}
         </fieldset>)}
-        <button type="submit" data-portal-action="save-vital-sign-session" disabled={busy || confirming}>{t.vitalSignSavePreliminary}</button>
+        <button type="submit" data-portal-action="save-vital-sign-session" disabled={busy || confirming}>{onListDraftDates ? (es ? "Añadir al borrador" : "Add to draft") : t.vitalSignSavePreliminary}</button>
       </fieldset>}
     </form>
     {error && <p role="alert">{copy.operationFailed}</p>}
     {day && <div role="status">
       <strong>{day.status === 'final' ? copy.final : copy.draft}</strong>
-      <ul>{day.observations.filter(graph => graph.primary.claims[ObservationClaim.DerivedFrom]).map(graph => {
+      <ul>{day.observations.map(graph => {
         const { claims } = graph.primary
         const values = parseObservationComponents(graph).map(component => component.value)
         const result = values.length ? `${values.join(' / ')} mmHg` : claims[ObservationClaim.ValueQuantityNumber]
         const time = claims[ObservationClaim.EffectiveDateTime]
+        const code = claims[ObservationClaim.Code]
+        const label = code === VitalSignCode.bloodPressure ? t.vitalSignBloodPressure
+          : code === VitalSignCode.temperature ? t.vitalSignTemperature
+          : code === VitalSignCode.heartRate ? t.vitalSignHeartRate
+          : code === VitalSignCode.oxygenSaturation ? t.vitalSignOxygenSaturation
+          : code === VitalSignCode.respiratoryRate ? t.vitalSignRespiratoryRate
+          : code === VitalSignCode.bodyWeight ? t.vitalSignBodyWeight : t.vitalSignReading
         return <li key={graph.primary.reference}>
-          {copy.average} {time && <time dateTime={time}>{new Intl.DateTimeFormat(input.locale, {
+          {claims[ObservationClaim.DerivedFrom] ? `${label} · ${copy.average}` : label} {time && <time dateTime={time}>{new Intl.DateTimeFormat(input.locale, {
             hour: 'numeric', minute: '2-digit', timeZone: day.timeZone,
-          }).format(new Date(time))}</time>} · {result}
+          }).format(new Date(time))}</time>} · {result}{!values.length && claims[ObservationClaim.ValueQuantityUnit] ? ` ${claims[ObservationClaim.ValueQuantityUnit]}` : ""}
         </li>
       })}</ul>
     </div>}

@@ -32,6 +32,7 @@ export type ClinicalTimelineLabels = Readonly<{
   next: string
   showAll: string
   empty: string
+  readingLayouts?: Readonly<{ view: string; list: string }>
 }>
 
 export type ClinicalDateTimeFieldLabels = Readonly<{
@@ -81,6 +82,10 @@ export function ClinicalTimeline({ entries, facets = [], locale, timeZone, label
   const [to, setTo] = useState<LocalDateTimeParts>({ date: '', time: '' })
   const [requestedIndex, setRequestedIndex] = useState(0)
   const [showAll, setShowAll] = useState(false)
+  const [layout, setLayout] = useState('3')
+  const layouts = labels.readingLayouts
+  const columns = layout.startsWith('list') ? 1 : Number(layout)
+  const pageSize = !layouts ? 1 : columns === 1 ? Number(layout.slice(4)) : columns ** 2
   const current = splitFhirDateTimeForInput(now, timeZone)
 
   const filtered = useMemo(() => [...entries]
@@ -92,8 +97,10 @@ export function ClinicalTimeline({ entries, facets = [], locale, timeZone, label
     })
     .sort((left, right) => new Date(right.dateTime).getTime() - new Date(left.dateTime).getTime()),
   [entries, from, now, selectedFacets, timeZone, to])
-  const index = Math.min(requestedIndex, Math.max(filtered.length - 1, 0))
-  const selected = filtered[index]
+  const pages = Math.ceil(filtered.length / pageSize)
+  const index = Math.min(requestedIndex, Math.max(pages - 1, 0))
+  const page = filtered.slice(index * pageSize, (index + 1) * pageSize)
+  const selected = page[0]
 
   return (
     <section className="uhcp-clinical-timeline">
@@ -113,17 +120,25 @@ export function ClinicalTimeline({ entries, facets = [], locale, timeZone, label
         </fieldset>)}
       </div>
       {selected ? <>
-        <article className="uhcp-clinical-timeline-card">
-          <h4>{selected.title}</h4>
-          <time dateTime={selected.dateTime}>{formatFhirTemporalForLocale(selected.dateTime, locale, { timeZone, includeTime: true })}</time>
-          {selected.content}
-        </article>
-        <nav className="uhcp-clinical-timeline-navigation" aria-label={`${selected.title} history`}>
-          <button type="button" disabled={index === 0} onClick={() => setRequestedIndex((value) => Math.max(0, value - 1))}>{labels.previous}</button>
-          <output aria-live="polite">{index + 1} / {filtered.length}</output>
-          <button type="button" disabled={index >= filtered.length - 1} onClick={() => setRequestedIndex((value) => value + 1)}>{labels.next}</button>
-          <button type="button" aria-expanded={showAll} onClick={() => setShowAll((value) => !value)}>{labels.showAll}</button>
-        </nav>
+        {layouts && <label className="uhcp-reading-layout-control">{layouts.view}
+          <select value={layout} onChange={event => { setLayout(event.currentTarget.value); setRequestedIndex(0) }}>
+            {[3, 4].map(size => <option key={size} value={size}>{size} × {size}</option>)}
+            {[5, 10, 20].map(size => <option key={size} value={`list${size}`}>{layouts.list} · {size}</option>)}
+          </select>
+        </label>}
+        <div className="uhcp-reading-page" data-columns={columns} data-list={Boolean(layouts && columns === 1) || undefined}>
+          {page.map(entry => <article key={entry.id} className="uhcp-clinical-timeline-card">
+            <h4>{entry.title}</h4>
+            <time dateTime={entry.dateTime}>{formatFhirTemporalForLocale(entry.dateTime, locale, { timeZone, includeTime: true })}</time>
+            {entry.content}
+          </article>)}
+        </div>
+        {(!layouts || pages > 1) && <nav className="uhcp-clinical-timeline-navigation" aria-label={layouts?.view ?? `${selected.title} history`}>
+          <button type="button" disabled={index === 0} onClick={() => setRequestedIndex(index - 1)}>{labels.previous}</button>
+          <output aria-live="polite">{index + 1} / {pages}</output>
+          <button type="button" disabled={index >= pages - 1} onClick={() => setRequestedIndex(index + 1)}>{labels.next}</button>
+          {!layouts && <button type="button" aria-expanded={showAll} onClick={() => setShowAll((value) => !value)}>{labels.showAll}</button>}
+        </nav>}
         {showAll ? <ol className="uhcp-clinical-timeline-list">{filtered.map((entry) => <li key={entry.id}>
           <strong>{entry.title}</strong>
           <time dateTime={entry.dateTime}>{formatFhirTemporalForLocale(entry.dateTime, locale, { timeZone, includeTime: true })}</time>

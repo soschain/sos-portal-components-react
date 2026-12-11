@@ -42,13 +42,15 @@ const copyByLocale = {
     title: 'Device observations', device: 'Device', kind: 'Observation type',
     from: 'From', to: 'To', date: 'Date', time: 'Time', useToday: 'Use today', useCurrentTime: 'Use current time',
     previous: 'Previous', next: 'Next', showAll: 'Show all', empty: 'No readings match these filters.',
-    withdraw: 'Report incorrect patient', confirm: 'Withdraw reading', cancel: 'Cancel', failed: 'The reading could not be withdrawn.',
+    readingLayouts: { view: 'View readings', list: 'List' },
+    withdraw: 'Remove reading', warning: 'Remove this reading from this individual’s record?', confirm: 'Confirm removal', cancel: 'Cancel', failed: 'The reading could not be withdrawn.',
   },
   es: {
     title: 'Observaciones de dispositivos', device: 'Dispositivo', kind: 'Tipo de observación',
     from: 'Desde', to: 'Hasta', date: 'Fecha', time: 'Hora', useToday: 'Usar hoy', useCurrentTime: 'Usar hora actual',
     previous: 'Anterior', next: 'Siguiente', showAll: 'Ver todas', empty: 'No hay lecturas para estos filtros.',
-    withdraw: 'Marcar paciente incorrecto', confirm: 'Retirar lectura', cancel: 'Cancelar', failed: 'No se pudo retirar la lectura.',
+    readingLayouts: { view: 'Vista de lecturas', list: 'Lista' },
+    withdraw: 'Eliminar lectura', warning: '¿Quieres eliminar esta lectura del registro de esta persona?', confirm: 'Confirmar eliminación', cancel: 'Cancelar', failed: 'No se pudo retirar la lectura.',
   },
 }
 
