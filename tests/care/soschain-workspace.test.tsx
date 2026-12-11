@@ -28,6 +28,20 @@ describe('SoschainWorkspace', () => {
     ])
   })
 
+  it('renders an authorized devices and mobility destination independently of Health', () => {
+    const html = renderToStaticMarkup(<SoschainWorkspace {...base}
+      copy={{ ...copy, areas: { ...copy.areas, 'devices-mobility': 'Devices and mobility' } }}
+      areaHrefs={{ ...base.areaHrefs, 'devices-mobility': '#mobility' }}
+      activeArea="devices-mobility"
+      devicesAndMobility={<p>Associated devices</p>}
+      healthSummary={<p>Authorized summary</p>}
+    />);
+    expect(html).toContain('href="#mobility" aria-current="page"');
+    expect(html).toContain('<h2>Devices and mobility</h2>');
+    expect(html).toContain('Associated devices');
+    expect(html).not.toContain('Authorized summary');
+  })
+
   it('renders the subject-card picker before opening a card', () => {
     const html = renderToStaticMarkup(<SoschainWorkspace {...withoutSelectedCard} />)
     expect(html).toContain('Choose a card')

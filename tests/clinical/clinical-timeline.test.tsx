@@ -1,4 +1,4 @@
-// Flow contract: reuse shared test fixtures and canonical types; do not introduce duplicated literals.
+// Flow contract: dates and facets constrain the same observations across grid and list page sizes without altering their ordering.
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -55,6 +55,22 @@ describe('ClinicalTimeline', () => {
     fireEvent.change(screen.getByLabelText('From Time'), { target: { value: '10:00' } })
     expect(screen.getByText('1 / 1')).toBeTruthy()
     expect(screen.queryByText('Temperature 37 °C')).toBeNull()
+  })
+
+  it('paginates one stable set of readings in grid or list view', () => {
+    const entries = Array.from({ length: 17 }, (_, index) => ({
+      id: String(index), title: `Reading ${index + 1}`,
+      dateTime: new Date(Date.UTC(2026, 9, 3, 0, 17 - index)).toISOString(),
+    }))
+    render(<ClinicalTimeline entries={entries} locale="en" timeZone="UTC" now={TIMELINE_TEST_DATA.now}
+      labels={{ from: 'From', to: 'To', date: 'Date', time: 'Time', useToday: 'Today', useCurrentTime: 'Now', previous: 'Previous', next: 'Next', showAll: 'Show all', empty: 'No results', readingLayouts: { view: 'View readings', list: 'List' } }} />)
+    expect(screen.getAllByRole('article')).toHaveLength(9)
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.getByRole('heading', { name: 'Reading 10' })).toBeTruthy()
+    fireEvent.change(screen.getByRole('combobox', { name: 'View readings' }), { target: { value: '4' } })
+    expect(screen.getAllByRole('article')).toHaveLength(16)
+    fireEvent.change(screen.getByRole('combobox', { name: 'View readings' }), { target: { value: 'list5' } })
+    expect(screen.getAllByRole('article')).toHaveLength(5)
   })
 
   it('offers explicit current-date and current-time actions for both range boundaries', () => {
