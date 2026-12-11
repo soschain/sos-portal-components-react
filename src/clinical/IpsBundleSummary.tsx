@@ -274,7 +274,7 @@ export function IpsBundleSummary({
             })}
           </ul>
         </div>
-        <div id={browserId} className="uhcp-ips-selected-section" hidden={!activeSection} role="region" aria-label={activeSection && sectionTitle(activeSection)}>
+        <div id={browserId} className="uhcp-ips-selected-section" hidden={!activeSection}>
           {activeSection && renderSection(activeSection, sections.indexOf(activeSection))}
         </div>
       </div> : sections.map((section, index) => renderSection(section, index))}

@@ -50,13 +50,13 @@ it('opens just the chosen clinical section and exposes the desktop column settin
   expect(columns.value).toBe('4')
   const section = screen.getByRole('button', { name: /^Vacunaciones/ })
   expect(section.getAttribute('aria-expanded')).toBe('false')
-  expect(screen.queryByRole('region', { name: 'Vacunaciones' })).toBeNull()
+  expect(screen.queryByRole('region', { name: /^Vacunaciones/ })).toBeNull()
   fireEvent.click(section)
   expect(section.getAttribute('aria-expanded')).toBe('true')
-  expect(screen.getByRole('region', { name: 'Vacunaciones' })).toBeTruthy()
+  expect(screen.getAllByRole('region', { name: /^Vacunaciones/ })).toHaveLength(1)
   fireEvent.click(section)
   expect(section.getAttribute('aria-expanded')).toBe('false')
-  expect(screen.queryByRole('region', { name: 'Vacunaciones' })).toBeNull()
+  expect(screen.queryByRole('region', { name: /^Vacunaciones/ })).toBeNull()
 })
 
 it('shows the matching section when its filter is selected', () => {
@@ -65,7 +65,7 @@ it('shows the matching section when its filter is selected', () => {
   const filter = screen.getByRole('combobox', { name: 'Sección' }) as HTMLSelectElement
   const vaccine = [...filter.options].find(option => option.text === 'Vacunaciones')!
   fireEvent.change(filter, { target: { value: vaccine.value } })
-  expect(screen.getByRole('region', { name: 'Vacunaciones' })).toBeTruthy()
+  expect(screen.getByRole('region', { name: /^Vacunaciones/ })).toBeTruthy()
 })
 
 it('previews the selected person’s authorized record bundle for printing', () => {
