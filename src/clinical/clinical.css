@@ -285,56 +285,7 @@
   .uhcp-reading-page[data-list] .uhcp-reading-confirmation { grid-column: 1 / -1; }
 }
 
-.uhcp-ips-browser {
-  margin-block: 1rem;
-  display: grid;
-  gap: .85rem;
-  container-type: inline-size;
-}
-
-.uhcp-ips-browser > h3 { margin: 0; }
-
-.uhcp-ips-section-list {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  padding: 0;
-  margin: 0;
-  gap: .45rem;
-  list-style: none;
-}
-
-.uhcp-ips-section-list li { min-width: 0; }
-
-.uhcp-ips-section-list > li > button {
-  display: flex;
-  width: 100%;
-  min-height: 2.75rem;
-  min-width: 0;
-  height: 100%;
-  align-items: center;
-  justify-content: space-between;
-  gap: .45rem;
-  padding: .5rem .7rem;
-  border: 1px solid var(--uhcp-border);
-  border-radius: .7rem;
-  background: var(--uhcp-panel-muted);
-  color: var(--uhcp-text);
-  font: inherit;
-  font-weight: 650;
-  text-align: start;
-  cursor: pointer;
-}
-
-.uhcp-ips-section-list > li > button span:first-child { overflow-wrap: anywhere; }
-.uhcp-ips-section-list > li > button[aria-expanded="true"] {
-  border-color: var(--uhcp-turquoise);
-  background: color-mix(in srgb, var(--uhcp-turquoise) 15%, var(--uhcp-panel));
-}
-.uhcp-ips-section-list > li > button:focus-visible { outline: 2px solid var(--uhcp-turquoise); outline-offset: 2px; }
-.uhcp-ips-section-count { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
-.uhcp-ips-section-chevron { width: 1rem; height: 1rem; flex: none; }
-.uhcp-ips-section-list button[aria-expanded="true"] .uhcp-ips-section-chevron { transform: rotate(180deg); }
-.uhcp-ips-selected-section { grid-column: 1 / -1; }
+.uhcp-clinical-summary > .afcc-disclosure-grid { margin-block: 1rem; }
 .uhcp-ips-section-search { margin-block: 0 .75rem; }
 .uhcp-ips-section-search summary { cursor: pointer; }
 .uhcp-ips-section-text { display: grid; gap: .35rem; margin-block-start: .75rem; }
@@ -348,18 +299,9 @@
   border-radius: .65rem;
   font: inherit;
 }
-.uhcp-ips-selected-section[hidden] { display: none; }
-.uhcp-ips-selected-section .uhcp-clinical-grid { grid-template-columns: minmax(0, 1fr); }
+.uhcp-clinical-summary .afcc-disclosure-grid-panel .uhcp-clinical-grid { grid-template-columns: minmax(0, 1fr); }
 .uhcp-ips-record summary { cursor: pointer; }
 .uhcp-ips-record summary .uhcp-clinical-date { display: block; padding-inline-start: .9rem; }
-
-@container (min-width: 490px) {
-  .uhcp-ips-section-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-@container (min-width: 690px) {
-  .uhcp-ips-section-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
 
 .uhcp-ips-booklet { display: grid; gap: .75rem; margin-block: .85rem; justify-items: start; }
 .uhcp-ips-booklet-paper {

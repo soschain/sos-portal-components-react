@@ -1,6 +1,7 @@
 'use client'
 
-import { Fragment, useId, useRef, useState, type ReactNode } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
+import { ResponsiveDisclosureGrid } from 'antifraud-common-components-react'
 import { FHIR_IPS_CLINICAL_ARTIFACT_SCHEMAS, FHIR_IPS_SECTION_CODES, FhirIpsClinicalArtifactTypes, ResourceTypesFhirR4, type FhirIpsClinicalArtifactType } from 'fhir-data-utils-ts'
 import {
   getLocalTextAndIntDisplay,
@@ -100,7 +101,6 @@ export function IpsBundleSummary({
   const [query, setQuery] = useState(emptyQuery)
   const [sectionQuery, setSectionQuery] = useState('')
   const [openSection, setOpenSection] = useState<string | null>(null)
-  const browserId = useId()
   const changeOpenSection = (key: string | null) => {
     setOpenSection(key)
     setSectionQuery('')
@@ -127,14 +127,14 @@ export function IpsBundleSummary({
   })
   const copy = es ? {
     heading: sectionBrowser ? 'Buscar en el Índice Unificado de Salud' : 'Buscar en el resumen', section: 'Sección', type: 'Tipo de recurso', all: 'Todos',
-    hint: 'Busca por texto, voz o código en los registros de esta tarjeta.',
+    hint: 'Busca por texto, voz o código en los registros de esta tarjeta.', columns: 'Columnas', automatic: 'Automático',
     concept: 'Concepto o código', searchSection: 'Buscar en esta sección', sectionText: 'Texto de búsqueda', reset: 'Borrar filtros', noResults: 'No hay registros en este resumen que coincidan con la búsqueda.',
     searchTerminology: 'Buscar códigos', terminologyLoading: 'Buscando…', terminologyUnavailable: 'No se pudieron cargar los códigos.',
     terminologyEmpty: 'No hay códigos coincidentes.', terminologySources: 'Catálogos', selectCandidate: 'Seleccionar',
     clearCoding: 'Quitar código', canonicalCode: 'Código', canonicalDisplay: 'Término',
   } : {
     heading: sectionBrowser ? 'Search the Unified Health Index' : 'Search summary', section: 'Section', type: 'Resource type', all: 'All',
-    hint: 'Search this card’s records by text, voice or code.',
+    hint: 'Search this card’s records by text, voice or code.', columns: 'Columns', automatic: 'Auto',
     concept: 'Concept or code', searchSection: 'Search this section', sectionText: 'Search text', reset: 'Clear filters', noResults: 'No records in this summary match the search.',
     searchTerminology: 'Find codes', terminologyLoading: 'Searching…', terminologyUnavailable: 'Could not load codes.',
     terminologyEmpty: 'No matching codes.', terminologySources: 'Catalogues', selectCandidate: 'Select',
@@ -283,31 +283,19 @@ export function IpsBundleSummary({
         timeZone={timeZone}
         labels={timeline.labels}
       /> : null}
-      {sectionBrowser && sections.length > 0 ? <div className="uhcp-ips-browser">
-        <h3>{es ? 'Secciones de salud' : 'Health sections'}</h3>
-        <ul className="uhcp-ips-section-list">
-          {sections.map((section, index) => {
-            const key = sectionKey(section)
-            const expanded = activeSection === section
-            const panelId = `${browserId}-${index}`
-            return <Fragment key={key}>
-              <li>
-                <button type="button" aria-expanded={expanded} aria-controls={panelId}
-                  onClick={() => changeOpenSection(expanded ? '' : key)}>
-                  <span>{sectionTitle(section)}</span>
-                  <span className="uhcp-ips-section-count">{section.resources.length}</span>
-                  <svg aria-hidden="true" className="uhcp-ips-section-chevron" viewBox="0 0 16 16" fill="none">
-                    <path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </button>
-              </li>
-              <li id={panelId} className="uhcp-ips-selected-section" hidden={!expanded}>
-                {expanded && renderOpenSection(section, index)}
-              </li>
-            </Fragment>
-          })}
-        </ul>
-      </div> : sections.map((section, index) => renderSection(section, index))}
+      {sectionBrowser && sections.length > 0 ? <ResponsiveDisclosureGrid
+        title={es ? 'Secciones de salud' : 'Health sections'}
+        sections={sections.map(section => ({ id: sectionKey(section), title: sectionTitle(section), count: section.resources.length }))}
+        expandedId={activeSection ? sectionKey(activeSection) : null}
+        onExpandedChange={id => changeOpenSection(id ?? '')}
+        renderPanel={id => {
+          const index = sections.findIndex(section => sectionKey(section) === id)
+          const section = sections[index]
+          return section ? renderOpenSection(section, index) : null
+        }}
+        columnsLabel={copy.columns}
+        automaticLabel={copy.automatic}
+      /> : sections.map((section, index) => renderSection(section, index))}
 
 
     </div>
