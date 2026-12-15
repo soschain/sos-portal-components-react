@@ -238,7 +238,11 @@ export function IpsBundleSummary({
       ? section.resources.filter(resource => matchesQuery(resource, nativeResources.get(resource.fullUrl ?? ''), { ...emptyQuery, text: sectionQuery }))
       : section.resources
     return <>
-      {searchable && section.resources.length > 0 && <details className="uhcp-ips-search uhcp-ips-section-search">
+      {searchable && section.resources.length > 0 && <details className="uhcp-ips-search uhcp-ips-section-search" onToggle={event => {
+        if (event.currentTarget.open) {
+          event.currentTarget.querySelector('input')?.scrollIntoView?.({ block: 'nearest', behavior: 'instant' })
+        }
+      }}>
         <summary>{copy.searchSection}</summary>
         <label className="uhcp-ips-section-text">{copy.sectionText}
           <input type="search" value={sectionQuery} onChange={event => setSectionQuery(event.currentTarget.value)} />
