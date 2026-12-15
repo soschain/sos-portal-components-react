@@ -292,29 +292,7 @@
   container-type: inline-size;
 }
 
-.uhcp-ips-section-navigation,
-.uhcp-ips-selected-section { min-width: 0; }
-
-.uhcp-ips-section-navigation-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: .6rem;
-  margin-bottom: .65rem;
-}
-
-.uhcp-ips-section-navigation-header h3 { margin: 0; }
-
-.uhcp-ips-columns { display: flex; align-items: center; gap: .45rem; }
-.uhcp-ips-columns select {
-  min-height: 2.25rem;
-  padding: .2rem .45rem;
-  border: 1px solid var(--uhcp-border);
-  border-radius: .5rem;
-  background: var(--uhcp-panel);
-  color: var(--uhcp-text);
-}
+.uhcp-ips-browser > h3 { margin: 0; }
 
 .uhcp-ips-section-list {
   display: grid;
@@ -327,7 +305,7 @@
 
 .uhcp-ips-section-list li { min-width: 0; }
 
-.uhcp-ips-section-list button {
+.uhcp-ips-section-list > li > button {
   display: flex;
   width: 100%;
   min-height: 2.75rem;
@@ -347,39 +325,40 @@
   cursor: pointer;
 }
 
-.uhcp-ips-section-list button span:first-child { overflow-wrap: anywhere; }
-.uhcp-ips-section-list button[aria-expanded="true"] {
+.uhcp-ips-section-list > li > button span:first-child { overflow-wrap: anywhere; }
+.uhcp-ips-section-list > li > button[aria-expanded="true"] {
   border-color: var(--uhcp-turquoise);
   background: color-mix(in srgb, var(--uhcp-turquoise) 15%, var(--uhcp-panel));
 }
-.uhcp-ips-section-list button:focus-visible { outline: 2px solid var(--uhcp-turquoise); outline-offset: 2px; }
-.uhcp-ips-section-count { font-variant-numeric: tabular-nums; }
+.uhcp-ips-section-list > li > button:focus-visible { outline: 2px solid var(--uhcp-turquoise); outline-offset: 2px; }
+.uhcp-ips-section-count { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
+.uhcp-ips-section-chevron { width: 1rem; height: 1rem; flex: none; }
+.uhcp-ips-section-list button[aria-expanded="true"] .uhcp-ips-section-chevron { transform: rotate(180deg); }
+.uhcp-ips-selected-section { grid-column: 1 / -1; }
+.uhcp-ips-section-search { margin-block: 0 .75rem; }
+.uhcp-ips-section-search summary { cursor: pointer; }
+.uhcp-ips-section-text { display: grid; gap: .35rem; margin-block-start: .75rem; }
+.uhcp-ips-section-text input {
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: .45rem .65rem;
+  color: var(--uhcp-text);
+  background: var(--uhcp-panel);
+  border: 1px solid var(--uhcp-border);
+  border-radius: .65rem;
+  font: inherit;
+}
 .uhcp-ips-selected-section[hidden] { display: none; }
 .uhcp-ips-selected-section .uhcp-clinical-grid { grid-template-columns: minmax(0, 1fr); }
 .uhcp-ips-record summary { cursor: pointer; }
 .uhcp-ips-record summary .uhcp-clinical-date { display: block; padding-inline-start: .9rem; }
 
 @container (min-width: 490px) {
-  .uhcp-ips-section-list:not([data-columns="1"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .uhcp-ips-section-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @container (min-width: 690px) {
-  .uhcp-ips-section-list:not([data-columns="1"]) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-
-@container (min-width: 920px) {
-  .uhcp-ips-section-list:is([data-columns="4"], [data-columns="5"]) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
-
-@container (min-width: 1090px) {
-  .uhcp-ips-section-list[data-columns="5"] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-}
-
-@media (min-width: 1340px) {
-  .uhcp-ips-browser:has(.uhcp-ips-section-list[data-columns="3"]) {
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    align-items: start;
-  }
+  .uhcp-ips-section-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 .uhcp-ips-booklet { display: grid; gap: .75rem; margin-block: .85rem; justify-items: start; }
@@ -396,3 +375,6 @@
 .uhcp-ips-booklet-header { display: flex; align-items: center; gap: .8rem; }
 .uhcp-ips-booklet-header img { width: 3.5rem; height: auto; }
 .uhcp-ips-booklet-header h2, .uhcp-ips-booklet-header p { margin: .25rem 0; }
+
+.uhcp-allergy-search-hint { flex-basis: 100%; color: var(--uhcp-muted); font-weight: normal; }
+.uhcp-clinical-editor-field-heading:has(.uhcp-allergy-search-hint) { flex-wrap: wrap; }

@@ -7,7 +7,7 @@
  * 3. The component renders one section container and its UI-ready cards.
  * 4. No browser ingestion or GW operation occurs in this rendering flow.
  */
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -40,23 +40,42 @@ it('shows a single styled and localized summary search', () => {
   expect(html).not.toContain('History of immunization')
 })
 
-it('opens just the chosen clinical section and exposes the desktop column setting', () => {
+it('opens the section next to its trigger and keeps section search there', () => {
   render(<IpsBundleSummary bundle={FHIR_IPS_ALL_SECTIONS_DEMO_DATA.bundle}
     locale="es" emptyLabel="Sin datos" searchable sectionBrowser />)
   expect(screen.getByRole('heading', { name: 'Buscar en el Índice Unificado de Salud' })).toBeTruthy()
-  const columns = screen.getByRole('combobox', { name: 'Columnas' }) as HTMLSelectElement
-  expect(columns.value).toBe('3')
-  fireEvent.change(columns, { target: { value: '4' } })
-  expect(columns.value).toBe('4')
-  const section = screen.getByRole('button', { name: /^Vacunaciones/ })
-  expect(section.getAttribute('aria-expanded')).toBe('false')
-  expect(screen.queryByRole('region', { name: /^Vacunaciones/ })).toBeNull()
-  fireEvent.click(section)
-  expect(section.getAttribute('aria-expanded')).toBe('true')
+  const trigger = screen.getByRole('button', { name: /^Vacunaciones/ })
+  const panel = document.getElementById(trigger.getAttribute('aria-controls')!)
+  expect(trigger.closest('li')?.nextElementSibling).toBe(panel)
+  expect(panel?.hidden).toBe(true)
+  fireEvent.click(trigger)
+  expect(trigger.getAttribute('aria-expanded')).toBe('true')
+  expect(trigger.querySelector('svg[aria-hidden="true"]')).toBeTruthy()
   expect(screen.getAllByRole('region', { name: /^Vacunaciones/ })).toHaveLength(1)
-  fireEvent.click(section)
-  expect(section.getAttribute('aria-expanded')).toBe('false')
+  expect(panel?.querySelector('article')).toBeTruthy()
+  fireEvent.click(within(panel!).getByText('Buscar en esta sección', { selector: 'summary' }))
+  fireEvent.change(within(panel!).getByRole('searchbox', { name: 'Texto de búsqueda' }), { target: { value: 'no-matching-vaccine-record' } })
+  expect(within(panel!).getByRole('status').textContent).toMatch(/No hay registros/)
+  expect(screen.getByRole('combobox', { name: 'Sección' })).toHaveProperty('value', '')
+  expect(trigger.getAttribute('aria-expanded')).toBe('true')
+  fireEvent.click(trigger)
+  expect(trigger.getAttribute('aria-expanded')).toBe('false')
   expect(screen.queryByRole('region', { name: /^Vacunaciones/ })).toBeNull()
+})
+
+it('finds a section record by its saved Spanish text when the header uses the canonical term', () => {
+  const fixture = structuredClone(FHIR_IPS_ALL_SECTIONS_DEMO_DATA.bundle)
+  const allergy = fixture.entry.find(entry => entry.resource?.resourceType === 'AllergyIntolerance')!
+  Object.assign(allergy.resource!, { language: 'en', code: {
+    text: 'Alergia a penicilina', coding: [{ system: 'http://snomed.info/sct', code: '91936005', display: 'Allergy to penicillin' }],
+  } })
+  render(<IpsBundleSummary bundle={fixture} locale="es" emptyLabel="Sin datos" searchable sectionBrowser />)
+  const section = screen.getByRole('button', { name: /^Alergias y reacciones adversas/ })
+  fireEvent.click(section)
+  const panel = within(document.getElementById(section.getAttribute('aria-controls')!)!)
+  fireEvent.click(panel.getByText('Buscar en esta sección', { selector: 'summary' }))
+  fireEvent.change(panel.getByRole('searchbox', { name: 'Texto de búsqueda' }), { target: { value: 'alergia a penicilina' } })
+  expect(panel.getByText('Allergy to penicillin')).toBeTruthy()
 })
 
 it('shows the matching section when its filter is selected', () => {
