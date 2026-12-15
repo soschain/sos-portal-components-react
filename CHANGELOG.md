@@ -2,8 +2,6 @@
 
 ## Unreleased
 
-- Fit up to four IPS section columns to the available width, preserve a smaller preference, and bring an offscreen opened section into view. Share the disclosure grid with Antifraud and Expo consumers.
-
 - Offer a responsive section grid, expandable clinical records and an optional print preview for authorized IPS readers.
 
 - Present device readings in responsive paginated grids or lists, confirm removal from the individual record, and style and localize IPS search with scoped terminology lookup.
@@ -11,6 +9,12 @@
 - Share the authorized encounter transcript and composer and filter device observations by all declared ObservationDefinition codings.
 
 - Provide a dedicated devices and mobility destination, authorized in-summary code search and a daily readings editor with pending dates.
+
+## 0.6.5 - 2026-12-15
+
+- Fit up to four IPS section columns to the available width, preserve a smaller preference, and bring an offscreen opened section into view. Share the disclosure grid with Antifraud and Expo consumers.
+
+- Bring the opened section's search field into view without changing keyboard focus.
 
 ## 0.6.4 - 2026-12-14
 
