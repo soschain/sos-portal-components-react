@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fit up to four IPS section columns to the available width, preserve a smaller preference, and bring an offscreen opened section into view. Share the disclosure grid with Antifraud and Expo consumers.
+
 - Offer a responsive section grid, expandable clinical records and an optional print preview for authorized IPS readers.
 
 - Present device readings in responsive paginated grids or lists, confirm removal from the individual record, and style and localize IPS search with scoped terminology lookup.

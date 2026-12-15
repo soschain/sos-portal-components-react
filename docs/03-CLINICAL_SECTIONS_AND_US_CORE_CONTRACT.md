@@ -229,3 +229,27 @@ Routine scheduling fits the `PATADMIN` administrative purpose under `HOPERAT`.
 Do not infer `TREAT` or `ETREAT` from an Appointment resource or booking action.
 A scheduling workforce authorization and a patient clinical-access Consent
 remain separate. See the [HL7 ActReason purpose hierarchy](https://terminology.hl7.org/en/CodeSystem-v3-ActReason.html#v3-ActReason-PATADMIN).
+
+## Responsive section browsing in both portals
+
+CH Personal renders `IpsBundleSummary` from the selected card’s health area.
+CH Professional uses the same component through `VeterinaryIpsBundleReader`
+in the authorized patient workspace. The portal supplies the authorized FHIR
+Bundle and locale. The shared clinical component resolves section titles,
+counts, selected records and the section-scoped text filter.
+
+The section gallery uses the domain-neutral `ResponsiveDisclosureGrid`.
+Opening a section displays its content directly below the trigger on mobile
+or below the selected row on larger screens. The grid fits up to four columns
+based on its allocated width. On narrow screens it hides the column selector.
+On wider screens **Auto** fills the available width, and users can choose
+fewer columns. The gallery recalculates on resize and only scrolls for a user
+opening a section whose first controls fall outside the visible area.
+
+**Search this section** filters the expanded section’s saved text, display
+labels and codes. It keeps the filter and matching records in the open panel.
+The summary-wide terminology search remains a separate control.
+
+The shared web interaction, native Expo integration guidance and keyboard
+requirements are maintained in the Antifraud component package.
+[Responsive section grids](https://github.com/antifraudservices/antifraud-common-components-react/blob/main/docs/COMPONENT_INTEGRATION.md#responsive-section-grids)

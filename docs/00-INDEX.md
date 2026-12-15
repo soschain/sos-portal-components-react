@@ -12,6 +12,7 @@ controls the permitted specializations and actions.
 | Find stable case IDs and plan a migration | [04 - Use-case catalogue](04-USE_CASE_CATALOGUE.md) |
 | Execute Personal/Professional workflows | [02 - Cross-portal use cases](02-CROSS_PORTAL_TUSKR_CASES.md) |
 | Connect clinical sections, permissions and US Core | [03 - Clinical sections contract](03-CLINICAL_SECTIONS_AND_US_CORE_CONTRACT.md) |
+| Reuse responsive Personal and Professional section browsing | [Responsive section browsing](03-CLINICAL_SECTIONS_AND_US_CORE_CONTRACT.md#responsive-section-browsing-in-both-portals) |
 | Review dated package changes | [Changelog](../CHANGELOG.md) |
 
 The cross-portal guide retains stable `SOS-PORTAL-001` through `SOS-PORTAL-029` case
