@@ -63,6 +63,24 @@ it('opens the section next to its trigger and keeps section search there', () =>
   expect(screen.queryByRole('region', { name: /^Vacunaciones/ })).toBeNull()
 })
 
+it('brings the newly opened search field into view without moving focus out of the selected section', () => {
+  render(<IpsBundleSummary bundle={FHIR_IPS_ALL_SECTIONS_DEMO_DATA.bundle}
+    locale="es" emptyLabel="Sin datos" searchable sectionBrowser />)
+  const trigger = screen.getByRole('button', { name: /^Vacunaciones/ })
+  fireEvent.click(trigger)
+  const panel = within(document.getElementById(trigger.getAttribute('aria-controls')!)!)
+  const summary = panel.getByText('Buscar en esta sección', { selector: 'summary' })
+  const details = summary.closest('details')!
+  const input = panel.getByRole('searchbox', { name: 'Texto de búsqueda', hidden: true })
+  const scroll = vi.fn()
+  input.scrollIntoView = scroll
+  summary.focus()
+  details.open = true
+  fireEvent(details, new Event('toggle'))
+  expect(scroll).toHaveBeenCalledWith({ block: 'nearest', behavior: 'instant' })
+  expect(document.activeElement).toBe(summary)
+})
+
 it('finds a section record by its saved Spanish text when the header uses the canonical term', () => {
   const fixture = structuredClone(FHIR_IPS_ALL_SECTIONS_DEMO_DATA.bundle)
   const allergy = fixture.entry.find(entry => entry.resource?.resourceType === 'AllergyIntolerance')!
