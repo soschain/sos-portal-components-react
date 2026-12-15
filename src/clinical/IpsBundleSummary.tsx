@@ -1,8 +1,9 @@
 'use client'
 
-import { useId, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useId, useRef, useState, type ReactNode } from 'react'
 import { FHIR_IPS_CLINICAL_ARTIFACT_SCHEMAS, FHIR_IPS_SECTION_CODES, FhirIpsClinicalArtifactTypes, ResourceTypesFhirR4, type FhirIpsClinicalArtifactType } from 'fhir-data-utils-ts'
 import {
+  getLocalTextAndIntDisplay,
   toClinicalResourceCardView,
   toClinicalSectionViews,
   type ClinicalResourceBundleLike,
@@ -97,9 +98,13 @@ export function IpsBundleSummary({
   const [type, setType] = useState('')
   const [sectionId, setSectionId] = useState('')
   const [query, setQuery] = useState(emptyQuery)
-  const [columns, setColumns] = useState(3)
+  const [sectionQuery, setSectionQuery] = useState('')
   const [openSection, setOpenSection] = useState<string | null>(null)
   const browserId = useId()
+  const changeOpenSection = (key: string | null) => {
+    setOpenSection(key)
+    setSectionQuery('')
+  }
   const scopedSections = allSections.filter(section => !sectionId || sectionKey(section) === sectionId)
   const resourceTypes = uniqueOptions(scopedSections.flatMap(section => section.resources.map(resource => ({
     id: resource.resourceType,
@@ -123,14 +128,14 @@ export function IpsBundleSummary({
   const copy = es ? {
     heading: sectionBrowser ? 'Buscar en el Índice Unificado de Salud' : 'Buscar en el resumen', section: 'Sección', type: 'Tipo de recurso', all: 'Todos',
     hint: 'Busca por texto, voz o código en los registros de esta tarjeta.',
-    concept: 'Concepto o código', searchSection: 'Buscar en esta sección', reset: 'Borrar filtros', noResults: 'No hay registros en este resumen que coincidan con la búsqueda.',
+    concept: 'Concepto o código', searchSection: 'Buscar en esta sección', sectionText: 'Texto de búsqueda', reset: 'Borrar filtros', noResults: 'No hay registros en este resumen que coincidan con la búsqueda.',
     searchTerminology: 'Buscar códigos', terminologyLoading: 'Buscando…', terminologyUnavailable: 'No se pudieron cargar los códigos.',
     terminologyEmpty: 'No hay códigos coincidentes.', terminologySources: 'Catálogos', selectCandidate: 'Seleccionar',
     clearCoding: 'Quitar código', canonicalCode: 'Código', canonicalDisplay: 'Término',
   } : {
     heading: sectionBrowser ? 'Search the Unified Health Index' : 'Search summary', section: 'Section', type: 'Resource type', all: 'All',
     hint: 'Search this card’s records by text, voice or code.',
-    concept: 'Concept or code', searchSection: 'Search this section', reset: 'Clear filters', noResults: 'No records in this summary match the search.',
+    concept: 'Concept or code', searchSection: 'Search this section', sectionText: 'Search text', reset: 'Clear filters', noResults: 'No records in this summary match the search.',
     searchTerminology: 'Find codes', terminologyLoading: 'Searching…', terminologyUnavailable: 'Could not load codes.',
     terminologyEmpty: 'No matching codes.', terminologySources: 'Catalogues', selectCandidate: 'Select',
     clearCoding: 'Clear code', canonicalCode: 'Code', canonicalDisplay: 'Term',
@@ -189,11 +194,11 @@ export function IpsBundleSummary({
         {...(resourceTypeLabel === undefined ? {} : { resourceTypeLabel })}
         actions={forPrint ? undefined : <>
           {!collectionWithoutComposition ? sectionActions?.(section) : undefined}
-          {searchable && section.resources.length > 0 && <button type="button" onClick={() => {
+          {searchable && !sectionBrowser && section.resources.length > 0 && <button type="button" onClick={() => {
             setSectionId(sectionKey(section))
             setType('')
             setQuery(emptyQuery)
-            setOpenSection(null)
+            changeOpenSection(null)
             searchHeading.current?.focus()
           }}>{copy.searchSection}</button>}
         </>}
@@ -207,6 +212,43 @@ export function IpsBundleSummary({
     ? sections[0]
     : sections.find(section => sectionKey(section) === openSection)
 
+  function renderConceptSearch(
+    key: string,
+    value: typeof emptyQuery,
+    onChange: (next: typeof emptyQuery) => void,
+    records: ClinicalSectionView['resources'],
+    types: readonly string[],
+  ) {
+    return <CodedConceptPropertyV2 key={key} resourceType={types.length === 1 ? types[0]! : ResourceTypesFhirR4.Composition}
+      codeClaim="code" textClaim="text" label={copy.concept} locale={locale ?? 'en'} copy={copy}
+      {...value} onChange={onChange}
+      searchTerminology={async input => {
+        const text = comparable(input.text)
+        const recorded = records.flatMap(resource => resourceCodes(resource, nativeResources.get(resource.fullUrl ?? '')))
+          .filter(candidate => comparable(`${candidate.code} ${candidate.display}`).includes(text))
+        const catalogue = searchTerminology ? await searchSummaryCatalogues(input, types, searchTerminology, recorded.length > 0) : []
+        return [...new Map([...recorded, ...catalogue].map(candidate => [`${candidate.system}|${candidate.code}`, candidate])).values()].slice(0, input.limit)
+      }}
+    />
+  }
+
+  function renderOpenSection(section: ClinicalSectionView, index: number) {
+    const filtering = Boolean(sectionQuery.trim())
+    const resources = filtering
+      ? section.resources.filter(resource => matchesQuery(resource, nativeResources.get(resource.fullUrl ?? ''), { ...emptyQuery, text: sectionQuery }))
+      : section.resources
+    return <>
+      {searchable && section.resources.length > 0 && <details className="uhcp-ips-search uhcp-ips-section-search">
+        <summary>{copy.searchSection}</summary>
+        <label className="uhcp-ips-section-text">{copy.sectionText}
+          <input type="search" value={sectionQuery} onChange={event => setSectionQuery(event.currentTarget.value)} />
+        </label>
+      </details>}
+      {filtering && !resources.length && <p role="status">{copy.noResults}</p>}
+      {renderSection({ ...section, resources }, index)}
+    </>
+  }
+
   return (
     <div className="uhcp-clinical-summary" data-ips-summary>
       {booklet && allSections.length > 0 && <IpsBookletPrintPreview identity={booklet} es={Boolean(es)}>
@@ -219,28 +261,19 @@ export function IpsBundleSummary({
         </div>
         <div className="uhcp-ips-search-filters">
         <label>{copy.section}<select aria-label={copy.section} value={sectionId}
-          onChange={event => { setSectionId(event.currentTarget.value); setType(''); setQuery(emptyQuery); setOpenSection(null) }}>
+          onChange={event => { setSectionId(event.currentTarget.value); setType(''); setQuery(emptyQuery); changeOpenSection(null) }}>
           <option value="">{copy.all}</option>
           {allSections.map(section => <option key={sectionKey(section)} value={sectionKey(section)}>{sectionTitle(section)}</option>)}
         </select></label>
         {(!sectionId || resourceTypes.length > 1) && <label>{copy.type}<select aria-label={copy.type} value={resourceType}
-          onChange={event => { setType(event.currentTarget.value); setQuery(emptyQuery); setOpenSection(null) }}>
+          onChange={event => { setType(event.currentTarget.value); setQuery(emptyQuery); changeOpenSection(null) }}>
           <option value="">{copy.all}</option>
           {resourceTypes.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
         </select></label>}
         </div>
-        <CodedConceptPropertyV2 key={`${sectionId}:${resourceType}`} resourceType={resourceType || ResourceTypesFhirR4.Composition}
-          codeClaim="code" textClaim="text" label={copy.concept} locale={locale ?? 'en'} copy={copy}
-          {...query} onChange={value => { setQuery(value); setOpenSection(null) }}
-          searchTerminology={async input => {
-            const text = comparable(input.text)
-            const recorded = scopedResources.flatMap(resource => resourceCodes(resource, nativeResources.get(resource.fullUrl ?? '')))
-              .filter(candidate => comparable(`${candidate.code} ${candidate.display}`).includes(text))
-            const catalogue = searchTerminology ? await searchSummaryCatalogues(input, resourceType ? [resourceType] : catalogueTypes, searchTerminology, recorded.length > 0) : []
-            return [...new Map([...recorded, ...catalogue].map(candidate => [`${candidate.system}|${candidate.code}`, candidate])).values()].slice(0, input.limit)
-          }}
-        />
-        {filterActive && <button className="uhcp-ips-clear" type="button" onClick={() => { setSectionId(''); setType(''); setQuery(emptyQuery); setOpenSection(null) }}>{copy.reset}</button>}
+        {renderConceptSearch(`${sectionId}:${resourceType}`, query, value => { setQuery(value); changeOpenSection(null) },
+          scopedResources, resourceType ? [resourceType] : catalogueTypes)}
+        {filterActive && <button className="uhcp-ips-clear" type="button" onClick={() => { setSectionId(''); setType(''); setQuery(emptyQuery); changeOpenSection(null) }}>{copy.reset}</button>}
       </section>}
       {!sections.length && <p role="status">{filterActive ? copy.noResults : noSectionsLabel}</p>}
       {timeline && timeZone && timelineEntries.length ? <ClinicalTimeline
@@ -251,33 +284,31 @@ export function IpsBundleSummary({
         labels={timeline.labels}
       /> : null}
       {sectionBrowser && sections.length > 0 ? <div className="uhcp-ips-browser">
-        <div className="uhcp-ips-section-navigation">
-          <div className="uhcp-ips-section-navigation-header">
-            <h3>{es ? 'Secciones de salud' : 'Health sections'}</h3>
-            <label className="uhcp-ips-columns">
-              {es ? 'Columnas' : 'Columns'}
-              <select value={columns} onChange={event => setColumns(Number(event.currentTarget.value))}>
-                {[1, 3, 4, 5].map(count => <option key={count} value={count}>{count}</option>)}
-              </select>
-            </label>
-          </div>
-          <ul className="uhcp-ips-section-list" data-columns={columns}>
-            {sections.map(section => {
-              const key = sectionKey(section)
-              return <li key={key}>
-                <button type="button" aria-expanded={activeSection === section} aria-controls={browserId}
-                  onClick={() => setOpenSection(activeSection === section ? '' : key)}>
+        <h3>{es ? 'Secciones de salud' : 'Health sections'}</h3>
+        <ul className="uhcp-ips-section-list">
+          {sections.map((section, index) => {
+            const key = sectionKey(section)
+            const expanded = activeSection === section
+            const panelId = `${browserId}-${index}`
+            return <Fragment key={key}>
+              <li>
+                <button type="button" aria-expanded={expanded} aria-controls={panelId}
+                  onClick={() => changeOpenSection(expanded ? '' : key)}>
                   <span>{sectionTitle(section)}</span>
                   <span className="uhcp-ips-section-count">{section.resources.length}</span>
+                  <svg aria-hidden="true" className="uhcp-ips-section-chevron" viewBox="0 0 16 16" fill="none">
+                    <path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
                 </button>
               </li>
-            })}
-          </ul>
-        </div>
-        <div id={browserId} className="uhcp-ips-selected-section" hidden={!activeSection}>
-          {activeSection && renderSection(activeSection, sections.indexOf(activeSection))}
-        </div>
+              <li id={panelId} className="uhcp-ips-selected-section" hidden={!expanded}>
+                {expanded && renderOpenSection(section, index)}
+              </li>
+            </Fragment>
+          })}
+        </ul>
       </div> : sections.map((section, index) => renderSection(section, index))}
+
 
     </div>
   )
@@ -338,7 +369,8 @@ function matchesQuery(
 ) {
   const codes = resourceCodes(view, native)
   if (query.code) return codes.some(candidate => `${candidate.system}|${candidate.code}` === query.code)
-  return [view.title, ...codes.flatMap(candidate => [candidate.code, candidate.display])]
+  const localText = native ? getLocalTextAndIntDisplay(native).localText : undefined
+  return [view.title, localText ?? '', ...codes.flatMap(candidate => [candidate.code, candidate.display])]
     .some(value => comparable(value).includes(comparable(query.text)))
 }
 

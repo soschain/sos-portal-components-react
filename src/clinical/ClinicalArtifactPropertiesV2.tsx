@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { AllergyIntoleranceClaim } from 'fhir-data-utils-ts'
 import { TerminologyCodePickerV2, type TerminologyCodeSearchInputV2 } from 'terminology-components-react/code-picker-v2'
 import {
   composeFhirDateTimeFromLocalParts,
@@ -53,7 +54,7 @@ export function CodedConceptPropertyV2({ resourceType, textClaim, codeClaim, dis
   code: string
   display: string
   required?: boolean
-  copy: Readonly<{ searchTerminology: string; terminologyLoading: string; terminologyUnavailable: string; terminologyEmpty?: string; terminologyFailureMessage?: (failure: unknown) => string | undefined; terminologySources: string; selectCandidate: string; clearCoding: string; canonicalCode: string; canonicalDisplay: string }>
+  copy: Readonly<{ allergySearchHint?: string; searchTerminology: string; terminologyLoading: string; terminologyUnavailable: string; terminologyEmpty?: string; terminologyFailureMessage?: (failure: unknown) => string | undefined; terminologySources: string; selectCandidate: string; clearCoding: string; canonicalCode: string; canonicalDisplay: string }>
   searchTerminology?: (input: ClinicalTerminologySearch) => Promise<readonly ClinicalTerminologyCandidate[]>
   loadTerminologySources?: ClinicalTerminologySourceSearch
   onChange: (value: Readonly<{ text: string; code: string; display: string }>) => void
@@ -93,7 +94,11 @@ export function CodedConceptPropertyV2({ resourceType, textClaim, codeClaim, dis
       setSearchFailureMessage(undefined)
       onChange(value)
     }}
-    headingAction={textClaim ? <ClinicalSpeechInputButton resourceType={resourceType} claim={textClaim} locale={locale} fieldLabel={label} onTranscript={transcript => { onChange({ text: transcript, code: '', display: '' }); setSpeechRevision(current => current + 1) }}/>: null}
+    headingAction={<>
+      {textClaim ? <ClinicalSpeechInputButton resourceType={resourceType} claim={textClaim} locale={locale} fieldLabel={label} onTranscript={transcript => { onChange({ text: transcript, code: '', display: '' }); setSpeechRevision(current => current + 1) }}/>: null}
+      {codeClaim === AllergyIntoleranceClaim.Code && searchTerminology && copy.allergySearchHint &&
+        <small className="uhcp-allergy-search-hint">{copy.allergySearchHint}</small>}
+    </>}
     classNames={{ root: 'uhcp-clinical-property-v2 uhcp-coded-concept-property-v2', heading: 'uhcp-clinical-editor-field-heading', query: 'uhcp-coded-concept-query-v2', searchButton: 'uhcp-icon-button-v2', clearButton: 'uhcp-clear-code-v2', sources: 'uhcp-coding-sources-v2', selected: 'uhcp-selected-code-v2' }}
   />
 }

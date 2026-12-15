@@ -51,7 +51,7 @@ export type ClinicalArtifactEditorCopyV2 = Readonly<{
   title: string; description: string; resourceType?: string; save: string; saving: string; cancel: string; close: string
   terminologyLoading: string; terminologyUnavailable: string; terminologyEmpty?: string; terminologyFailureMessage?: (failure: unknown) => string | undefined; terminologySources: string; readbackMissing: string
   addField: string; chooseField: string; addSelectedField: string; removeField: string
-  searchTerminology: string; clearCoding: string; selectCandidate: string; canonicalCode: string; canonicalDisplay: string
+  allergySearchHint?: string; searchTerminology: string; clearCoding: string; selectCandidate: string; canonicalCode: string; canonicalDisplay: string
   codingRequired: string
   documents: string; addDocuments: string; removeDocument: string
   date: string; time: string; useToday: string; useCurrentTime: string

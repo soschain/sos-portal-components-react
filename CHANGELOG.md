@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Open the selected IPS section within its responsive grid, with a disclosure indicator and section-local search. Allow hosts to supply an allergy search example.
+
 - Offer a responsive section grid, expandable clinical records and an optional print preview for authorized IPS readers.
 
 - Present device readings in responsive paginated grids or lists, confirm removal from the individual record, and style and localize IPS search with scoped terminology lookup.
