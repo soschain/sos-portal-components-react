@@ -57,7 +57,7 @@ export type NotificationComposerFormSchema = Readonly<{
 export function NotificationComposer(input: Readonly<{
   audiences: readonly NotificationComposerAudienceOption[]
   copy: NotificationComposerCopy
-  uploadAttachment(file: File): Promise<NotificationAttachment>
+  uploadAttachment?(file: File): Promise<NotificationAttachment>
   onSubmit(draft: NotificationComposerDraft): Promise<void>
   formSchema?: NotificationComposerFormSchema
   disabled?: boolean
@@ -81,7 +81,8 @@ export function NotificationComposer(input: Readonly<{
   const attachmentLimit = input.formSchema?.properties.attachments?.maxItems
 
   async function addAttachments(files: FileList | null) {
-    if (!files?.length) return
+    const {uploadAttachment} = input
+    if (!files?.length || !uploadAttachment) return
     setError('')
     const selectedFiles = Array.from(files)
     if (attachmentLimit !== undefined && attachments.length + selectedFiles.length > attachmentLimit) {
@@ -94,7 +95,7 @@ export function NotificationComposer(input: Readonly<{
     }
     setWorking(true)
     try {
-      const uploaded = await Promise.all(selectedFiles.map((file) => input.uploadAttachment(file)))
+      const uploaded = await Promise.all(selectedFiles.map(uploadAttachment))
       setAttachments((current) => Object.freeze([...current, ...uploaded]))
     } catch {
       setError(input.copy.attachmentUploadFailed)
@@ -113,7 +114,7 @@ export function NotificationComposer(input: Readonly<{
         audience: audience.audience,
         subject,
         bodyMarkdown,
-        attachments,
+        attachments: input.uploadAttachment ? attachments : [],
         ...(publicAlertForm ? {
           priority,
           validUntil: new Date(validUntil).toISOString(),
@@ -195,7 +196,7 @@ export function NotificationComposer(input: Readonly<{
       </section>
     </div>
 
-    <fieldset disabled={disabled}>
+    {input.uploadAttachment ? <fieldset disabled={disabled}>
       <legend>{input.copy.attachments}</legend>
       <label htmlFor={`${id}-attachments`}>{input.copy.addAttachments}</label>
       <input
@@ -214,7 +215,7 @@ export function NotificationComposer(input: Readonly<{
           >{input.copy.removeAttachment}</button>
         </li>)}
       </ul> : null}
-    </fieldset>
+    </fieldset> : null}
 
     <button
       type="button"

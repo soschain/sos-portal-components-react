@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Support text-only public notices in the shared composer by making the upload adapter optional.
+
 - Offer a responsive section grid, expandable clinical records and an optional print preview for authorized IPS readers.
 
 - Present device readings in responsive paginated grids or lists, confirm removal from the individual record, and style and localize IPS search with scoped terminology lookup.
