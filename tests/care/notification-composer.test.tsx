@@ -80,6 +80,21 @@ describe('NotificationComposer', () => {
     expect(screen.getByRole('status').textContent).toContain('Notification sent')
   })
 
+  it('publishes a text-only donation notice when the host has no upload adapter', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined)
+    render(<NotificationComposer
+      audiences={[{ id: 'plasma', label: 'Plasma', audience: { mode: 'public-dataset',
+        datasetName: 'ca-bc_health-care_public_blood-donation_plasmapheresis' } }]}
+      copy={copy} formSchema={PUBLIC_ALERT_FORM_SCHEMA} onSubmit={onSubmit}
+    />)
+    expect(screen.queryByLabelText('Add images or PDF')).toBeNull()
+    fireEvent.change(screen.getByLabelText('Subject'), { target: { value: 'Plasma donations' } })
+    fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'See available appointments.' } })
+    fireEvent.change(screen.getByLabelText('Valid until'), { target: { value: '2030-01-02T18:00' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send notification' }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({attachments:[]})))
+  })
+
   it('uses the same screen for a subject-addressed care transition without accepting recipient addresses', async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined)
     render(<NotificationComposer
